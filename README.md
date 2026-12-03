@@ -641,3 +641,5 @@ installs the SDK next to tron runs and distributes the combination under the ter
 SDK (PHP 7.4 to 8.1, or the package not installed) tron is GPL version 2 or later as before.
 
 Copyright (C) 1998 - 2026 Exponential Foundation and 7x; All rights reserved.
+
+**Official status:** Officially Supported for Exponential 6.

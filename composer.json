@@ -5,7 +5,7 @@
     "keywords": [ "Exponential", "Exponential 6", "legacy extension", "MCP", "Model Context Protocol", "AI agents", "tickets" ],
     "homepage": "https://github.com/se7enxweb/tron",
     "license": "GPL-2.0-or-later",
-    "version": "0.0.0.17",
+    "version": "0.0.0.18",
     "authors": [
         { "name": "7x", "homepage": "https://se7enx.com", "email": "info@se7enx.com", "role": "Maintainer" }
     ],
@@ -25,6 +25,7 @@
         "ext-pdo_sqlite": "the test suite's database"
     },
     "extra": {
+        "exponential": { "status": "supported" },
         "exponential-extension-name": "tron",
         "ezpublish-legacy-extension-name": "tron",
         "installer-name": "tron"
