@@ -7,7 +7,7 @@ What Exponential Tron 0.0.0.1 runs on, what was tested, and what is not supporte
 | Area | Supported | Tested |
 |---|---|---|
 | Exponential | 6.x (legacy kernel) | 6.0.15 on the development installation |
-| PHP | 7.4, 8.0, 8.1, 8.2, 8.3, 8.4, 8.5 | every one of them, plus 8.6-dev, by `tests/matrix.php` |
+| PHP | 7.4, 8.0, 8.1, 8.2, 8.3, 8.4, 8.5, 8.6 | every one of them by `tests/matrix.php` |
 | Databases | MySQL, MariaDB, PostgreSQL, SQLite | PostgreSQL on a real installation; SQLite in the suite; MySQL DDL generated and checked |
 | Oracle, MongoDB | not yet | `install` refuses with a clear message |
 | Web servers | Apache with PHP-FPM, nginx with PHP-FPM, Velocity | Apache + PHP-FPM and Velocity |
@@ -17,13 +17,13 @@ What Exponential Tron 0.0.0.1 runs on, what was tested, and what is not supporte
 
 ## PHP
 
-`composer.json`: `"php": ">=7.4 <8.6"`, `ext-json`. Suggested: `ext-mbstring` (cuts long text by characters, not
+`composer.json`: `"php": ">=7.4 <8.7"`, `ext-json`. Suggested: `ext-mbstring` (cuts long text by characters, not
 bytes), `ext-pdo_sqlite` (the test suite), `ext-curl` (the HTTP smoke client).
 
 Exponential Tron follows the rule of never dropping a PHP version: code is written for 7.4 (no enums, no readonly properties, no
 first-class callable syntax, no `match`) and checked on every version by `php tests/matrix.php`, which lints every file
 and runs the suite with each PHP binary it finds. Result of 2026-11-24: PASS on 7.4.33, 8.0.30, 8.1.34, 8.2.36,
-8.3.37, 8.4.28, 8.5.13 and 8.6.0-dev.
+8.3.37, 8.4.28, 8.5.13 and 8.6.0-dev; of 2026-12-15 (0.0.0.19): PASS on 7.4.33, 8.5.13 and 8.6.0.
 
 **The installation may need a newer PHP than Exponential Tron.** An Exponential 6.0.15 installation's Composer platform check
 asks for PHP 8.4 or later; run `tron.php` with the PHP the installation runs, or it stops with "Composer detected

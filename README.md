@@ -7,7 +7,7 @@ programs and tools exist, who may call them and for how long, and you can see ev
 the work; the control stays with you.
 
 ![License: GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-blue)
-![PHP 7.4 to 8.5](https://img.shields.io/badge/PHP-7.4%20%7C%208.0%20%7C%208.1%20%7C%208.2%20%7C%208.3%20%7C%208.4%20%7C%208.5-777bb4)
+![PHP 7.4 to 8.6](https://img.shields.io/badge/PHP-7.4%20%7C%208.0%20%7C%208.1%20%7C%208.2%20%7C%208.3%20%7C%208.4%20%7C%208.5%20%7C%208.6-777bb4)
 ![MCP 2025-11-25](https://img.shields.io/badge/MCP-2025--11--25-black)
 ![Transports: stdio, streamable HTTP](https://img.shields.io/badge/transports-stdio%20%7C%20streamable%20HTTP-informational)
 ![Dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen)
@@ -15,7 +15,7 @@ the work; the control stays with you.
 [![Packagist](https://img.shields.io/packagist/v/se7enxweb/tron)](https://packagist.org/packages/se7enxweb/tron)
 
 > **Preview.** Exponential Tron is public since 0.0.0.12, and built and proven on a development installation (every PHP
-> from 7.4 to 8.5, proving runs through PHP-FPM, Velocity and a load balancer; see [doc/testing.md](doc/testing.md)).
+> from 7.4 to 8.6, proving runs through PHP-FPM, Velocity and a load balancer; see [doc/testing.md](doc/testing.md)).
 > Interfaces may still change between preview releases.
 
 ## Contents
@@ -93,7 +93,7 @@ until when, and what it did.
   versions. [doc/protocol.md](doc/protocol.md).
 - **MCP 2025-11-25**, plus 2025-06-18, 2025-03-26 and 2024-11-05: tools, resources, resource templates, prompts,
   pagination, `structuredContent`.
-- **Few dependencies.** PHP 7.4 to 8.5; MySQL/MariaDB, PostgreSQL and SQLite. The SDK (`mcp/sdk` and a PSR-7
+- **Few dependencies.** PHP 7.4 to 8.6; MySQL/MariaDB, PostgreSQL and SQLite. The SDK (`mcp/sdk` and a PSR-7
   implementation such as `nyholm/psr7`) is suggested, not required, so an installation on PHP 7.4 to 8.1 still installs.
 - **Proven.** A test suite with a per-role permission matrix, MCP conformance over real stdio and HTTP, a cookbook whose
   output is checked byte for byte, and a theory page whose every claim names its test.
@@ -496,7 +496,7 @@ session and is the fastest way for long sessions. Numbers, causes and tuning:
 | | |
 |---|---|
 | Exponential | 6.x legacy kernel; proven on 6.0.15 |
-| PHP | 7.4, 8.0, 8.1, 8.2, 8.3, 8.4, 8.5 (each tested; 8.6-dev passes too) |
+| PHP | 7.4, 8.0, 8.1, 8.2, 8.3, 8.4, 8.5, 8.6 (each tested) |
 | Databases | MySQL/MariaDB, PostgreSQL, SQLite; Oracle and MongoDB planned |
 | Runtimes | Apache + PHP-FPM and Velocity proven; nginx + PHP-FPM expected |
 | MCP | 2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05 |
@@ -564,7 +564,7 @@ changes; a fix is the next version. Upgrade: replace the code, regenerate autolo
 
 ## Contributing
 
-PHP 7.4 to 8.5, no dependencies, a test for every behavior, a theory claim for every guarantee, commit messages with
+PHP 7.4 to 8.6, no dependencies, a test for every behavior, a theory claim for every guarantee, commit messages with
 `Added:`, `Updated:`, `Removed:` or `Renamed:`. Issues and pull requests go to
 [github.com/se7enxweb/tron](https://github.com/se7enxweb/tron). [doc/contributing.md](doc/contributing.md).
 
