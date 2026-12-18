@@ -17,3 +17,37 @@ jobs:
         run: find . -name '*.php' -not -name '*.ini.append.php' -not -name '*.ini.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l > /dev/null
       - name: composer validate
         run: composer validate --no-check-publish --no-check-lock
+  sdk:
+    # The test suite on each MCP PHP SDK line the PHP floor allows: 0.10 runs the SDK
+    # protocol layer, 0.9 (whose classes tron does not use) must fall back to tron's own layer.
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.4', '8.5', '8.6']
+        sdk: ['0.9.0', '0.10.0']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, pdo_sqlite
+          tools: composer
+      - name: Install mcp/sdk ${{ matrix.sdk }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/sdk" && cd "$RUNNER_TEMP/sdk"
+          echo '{}' > composer.json
+          composer config allow-plugins.php-http/discovery true
+          composer require --no-interaction "mcp/sdk:${{ matrix.sdk }}" "nyholm/psr7:^1.8"
+      - name: Protocol layer chosen
+        env:
+          TRON_SDK_AUTOLOAD: ${{ runner.temp }}/sdk/vendor/autoload.php
+        run: |
+          php -v | head -1
+          layer=$(php -r 'require "autoload.php"; echo tronProtocolLayers::resolve("auto");')
+          echo "layer: $layer"
+          if [ "${{ matrix.sdk }}" = "0.10.0" ]; then test "$layer" = sdk; else test "$layer" = legacy; fi
+      - name: Test suite
+        env:
+          TRON_SDK_AUTOLOAD: ${{ runner.temp }}/sdk/vendor/autoload.php
+        run: php tests/run.php
