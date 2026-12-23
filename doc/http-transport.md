@@ -61,7 +61,7 @@ Each refusal is a JSON-RPC error object with `id: null` and the HTTP status belo
 
 | # | Check | Refusal | Body message |
 |---|---|---|---|
-| 0 | `[HTTPSettings] Enabled=true` and the siteaccess listed | **404** | `Not found` |
+| 0 | `[HTTPSettings] Enabled=true` and the siteaccess listed; for `/tron/mcp/<id>`, an enabled `[Endpoint_<id>]` ([endpoints.md](endpoints.md)) | **404** | `Not found` |
 | 1 | method is POST | **405** with `Allow: POST` (OPTIONS: **204**) | Exponential Tron serves MCP over POST only; it offers no event stream. |
 | 2 | no `Origin` header, or one listed in `AllowedOrigins[]` | **403** | Forbidden: this Origin is not allowed |
 | 3 | `Host` listed in `AllowedHosts[]` (when the list is not empty; the port is ignored) | **421** | Misdirected request: this Host is not served here |
@@ -70,10 +70,11 @@ Each refusal is a JSON-RPC error object with `id: null` and the HTTP status belo
 | 6 | `MCP-Protocol-Version`, when sent, is one tron speaks | **400** | Bad request: unsupported MCP-Protocol-Version ... |
 | 7 | `Authorization: Bearer <tron token>`, valid, not expired or revoked, user enabled | **401** with `WWW-Authenticate: Bearer realm="tron"` | Unauthorized: send a tron token as a bearer token |
 | 8 | the token's user holds `tron/use` | **403** | Forbidden: this user does not hold the policy tron/use |
+| 9 | on a named endpoint, the user holds its `Policy` (when it is not `tron/use`) | **403** | Forbidden: this endpoint needs the policy ... |
 | - | a notification (no `id`) | **202**, empty body | |
 | - | anything else | **200**, `Content-Type: application/json; charset=utf-8` | the JSON-RPC answer |
 
-Refusals at steps 7 and 8 are written to the audit log (method `auth`, outcome `unauthenticated` or `denied`) with
+Refusals at steps 7 to 9 are written to the audit log (method `auth`, outcome `unauthenticated` or `denied`) with
 the remote address and only the token's public prefix. The reason (malformed, unknown, revoked, expired, user missing
 or disabled) goes to the audit, never to the caller.
 

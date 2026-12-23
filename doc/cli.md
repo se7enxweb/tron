@@ -32,6 +32,7 @@ TRON_TOKEN=<token> tron.php serve --siteaccess=<sa>
 | `TRON_TOKEN` (environment) | the token; checked first |
 | `--token-file=<file>` | read the token from a file (whitespace trimmed) |
 | `--user=<login>` | act as this user without a token; refused (exit 1) unless an override sets `[StdioSettings] AllowLoginOption=enabled`. A token wins over it |
+| `--endpoint=<id>` | serve the named endpoint `[Endpoint_<id>]`: only its programs; refused (exit 1) when it is unknown or disabled, or the user lacks its policy ([endpoints.md](endpoints.md)) |
 
 Refuses to start (exit 1, reason on stderr) when the token is refused, `--user` is given without a token while
 it is disabled (the default), the user is missing or disabled, the user
@@ -40,6 +41,19 @@ lacks `tron/use`, or an Exponential Tron table is missing. On start it prints
 longer than 4 MB is refused (dropped and logged by the SDK, answered with a parse error by the legacy layer) and the
 server carries on. Role changes and switches
 are read once at start: restart the client to pick them up.
+
+### endpoints, endpoint:alias
+
+```bash
+<php> extension/tron/bin/php/tron.php endpoints --siteaccess=<sa>
+<php> extension/tron/bin/php/tron.php endpoint:alias <id> --siteaccess=<sa>
+```
+
+`endpoints` lists `/tron/mcp` and every `[Endpoint_<id>]` group: state, path, policy, the programs offered, the tool
+count, the programs skipped and why, unknown tools in `Tools[]`; FAIL when a group cannot be an endpoint.
+`endpoint:alias` stores the URL alias of an endpoint whose `Path` is not `tron/mcp/<id>` (a global alias to the
+module view, without a redirect). `serve --endpoint=<id>` serves one endpoint over stdio. See
+[endpoints.md](endpoints.md).
 
 ### install
 

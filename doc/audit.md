@@ -40,7 +40,7 @@ line created first. If you create the file by hand, give it to the web server's 
 | `program` | the program that owns the target |
 | `outcome` | see below |
 | `duration_ms` | time spent, measured from the start of the call |
-| `detail` | JSON: `{"args": {...the arguments after redaction...}, "note": "..."}` |
+| `detail` | JSON: `{"args": {...the arguments after redaction...}, "note": "..."}`; `"endpoint": "<id>"` when the call came through a named endpoint ([endpoints.md](endpoints.md)) |
 
 ### Outcomes
 

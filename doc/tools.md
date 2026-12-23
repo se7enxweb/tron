@@ -1,7 +1,51 @@
 # Tools, resources and prompts
 
-Every list below is what an administrator sees. A user sees only what the token's scope and the user's policies
-allow. Every tool's exact input schema is in its `tools/list` entry; arguments outside the schema are refused.
+The index of every program and tool Exponential Tron ships, with the page that describes each area in full. Every
+list is what an administrator sees: a user sees only what the endpoint ([endpoints.md](endpoints.md)), the token's
+scope and the user's policies allow. Every tool's exact input schema is in its `tools/list` entry; arguments outside
+the schema are refused. Write tools are marked *write*; every other tool only reads.
+
+## Index
+
+| Program | Tools | Described in |
+|---|---|---|
+| `tron` (core) | `tron_whoami`, `tron_status`, `tron_pipe`, `tron_plan`, `tron_apply` (*write*), `tron_policy_check`, `tron_rules`, `tron_journal_note`, `tron_journal_list`, `tron_journal_show`, `tron_journal_search` | [below](#program-tron), [units.md](units.md#pipes), [dry-run.md](dry-run.md), [policy-simulator.md](policy-simulator.md), [agent-rules.md](agent-rules.md), [activity-journal.md](activity-journal.md) |
+| `centre` | `centre_ticket_create`, `_update`, `_comment`, `_move`, `_close`, `_link`, `centre_decision_record` (all *write*), `centre_ticket_list`, `centre_ticket_get`, `centre_board_view`, `centre_decision_review`, `centre_links_find` | [below](#program-centre-exponential-trons-own-tables) |
+| `katalyst` | `katalyst_plans_list`, `katalyst_services_list`, `katalyst_orders_list` | [below](#program-katalyst) |
+| `search` | `search_query`, `search_index` | [below](#program-search), [units.md](units.md#search) |
+| `content` | `content_node_update` (*write*, with a dry run) | [dry-run.md](dry-run.md) |
+| `node` | `node_read`, `node_tree`, `node_find`, `node_versions` | [units.md](units.md#catalog-wave-a-read) |
+| `class` | `class_list`, `class_describe`, `class_diff` | [units.md](units.md#catalog-wave-a-read) |
+| `ini` | `ini_resolve`, `ini_diff`, `ini_list` | [units.md](units.md#catalog-wave-a-read) |
+| `tpl` | `tpl_resolve`, `tpl_lint`, `tpl_source` | [units.md](units.md#catalog-wave-a-read) |
+| `layout` | `layout_list`, `layout_read`, `layout_rule_list`, `layout_rule_resolve`, `layout_block_definitions` | [units.md](units.md#catalog-wave-a-read) |
+| `role` | `role_describe`, `role_user_find` | [units.md](units.md#catalog-wave-a-read) |
+| `skill` | `skill_list`, `skill_packs`, `skill_show`, `skill_run`, `skill_validate`, `skill_draft` and `skill_fork` (*write*), plus every approved skill as a tool | [skills.md](skills.md) |
+| `system` | `system_catalog`, `system_coverage`, `system_fetch_describe`, `system_fetch_call`, `system_operator_eval`, `system_module_view_describe`, `system_module_view_read`, `system_console_command`, `system_cli_script`, `system_queue_job`, `system_queue_jobs` | [system-adapters.md](system-adapters.md), [api-coverage.md](api-coverage.md) |
+| `web` | `web_fetch`, `web_url_check`, `web_robots`, `web_search` | [web.md](web.md), [root-programs.md](root-programs.md#web-policy-tronweb) |
+| `browser` | `browser_engines`, `browser_install` (*write*), `browser_open`, `browser_screenshot`, `browser_dom`, `browser_console`, `browser_a11y`, `browser_flow` (*write*), `browser_job` | [browser.md](browser.md), [root-programs.md](root-programs.md#browser-policy-tronbrowser-install-tronbrowser_install) |
+| `validate` | `validate_html`, `validate_css`, `validate_json`, `validate_xml`, `validate_yaml`, `validate_ini`, `validate_tpl`, `validate_php`, `validate_links`, `validate_a11y`, `validate_format`, `validate_seo` | [validate.md](validate.md) |
+| `diff` | `diff_text`, `diff_json`, `diff_xml`, `diff_ini`, `diff_yaml`, `diff_class`, `diff_layout`, `diff_content_versions`, `diff_merge3` | [diff.md](diff.md) |
+| `api` | `api_endpoints`, `api_rest_v1`, `api_rest_v2`, `api_rest_v2_write` (*write*), `api_graphql`, `api_http_request` (*write*), `api_http_inspect` | [api.md](api.md) |
+
+Some tools are offered only where their part is present (the kernel, a content source, the extension that serves an
+API, a browser runner node, a configured search provider); `tron_status` and `tron.php status` list the ones left out
+here and why. MCP engines add their tools as `<engine>__<tool>` ([mcp-engines.md](mcp-engines.md)).
+
+## Annotations
+
+Every tool carries the MCP annotations from protocol 2025-03-26 on, so a client can tell reads from changes before
+it calls anything:
+
+| Annotation | Value |
+|---|---|
+| `readOnlyHint` | true for every tool that is not a write tool |
+| `destructiveHint` | true for a write tool that removes or overwrites what cannot be restored |
+| `idempotentHint` | true for reads, and for a write tool whose repeat changes nothing more |
+| `openWorldHint` | true for the tools of `web`, `browser` and `api`, which reach outside the site; a tool can override it |
+| `title` | the tool's title (also the tool's own `title` from 2025-06-18 on) |
+
+Tool icons, where a program gives them, go out from 2025-11-25 on. Writing a tool with these: [programs.md](programs.md).
 
 ## Program tron
 
