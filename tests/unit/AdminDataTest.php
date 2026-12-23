@@ -131,6 +131,8 @@ final class TronAdminDataTest extends TronTestCase
         foreach ( array( 'tron', 'centre', 'katalyst' ) as $n )
             $this->assertContains( $n, $names );
         $this->assertSame( 28, $d['counts']['tools'] );
+        $this->assertSame( '/tron/mcp', $d['endpoints'][0]['path'], 'the default endpoint first' );
+        $this->assertTrue( $d['endpoints'][0]['default'] );
         $this->assertSame( 28, $d['counts']['on'] );
         $this->assertTrue( $d['counts']['write'] > 0 );
 

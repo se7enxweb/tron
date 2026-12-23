@@ -1088,5 +1088,45 @@
         <source>When</source>
         <translation>Wann</translation>
     </message>
+    <message>
+        <source>Endpoints</source>
+        <translation>Endpunkte</translation>
+    </message>
+    <message>
+        <source>An endpoint is an address that offers a chosen set of programs. /tron/mcp offers every program; the named endpoints are the [Endpoint_&lt;id&gt;] groups of tron.ini. The scopes of a token narrow both.</source>
+        <translation>Ein Endpunkt ist eine Adresse, die eine gewählte Menge von Programmen anbietet. /tron/mcp bietet jedes Programm an; die benannten Endpunkte sind die Gruppen [Endpoint_&lt;id&gt;] der tron.ini. Die Bereiche eines Tokens schränken beide weiter ein.</translation>
+    </message>
+    <message>
+        <source>Endpoint</source>
+        <translation>Endpunkt</translation>
+    </message>
+    <message>
+        <source>default</source>
+        <translation>Standard</translation>
+    </message>
+    <message>
+        <source>unusable</source>
+        <translation>unbrauchbar</translation>
+    </message>
+    <message>
+        <source>enabled</source>
+        <translation>aktiviert</translation>
+    </message>
+    <message>
+        <source>disabled</source>
+        <translation>deaktiviert</translation>
+    </message>
+    <message>
+        <source>every program</source>
+        <translation>jedes Programm</translation>
+    </message>
+    <message>
+        <source>skipped %program: %why</source>
+        <translation>übersprungen %program: %why</translation>
+    </message>
+    <message>
+        <source>unknown tool %tool</source>
+        <translation>unbekanntes Werkzeug %tool</translation>
+    </message>
 </context>
 </TS>

@@ -120,8 +120,11 @@ final class tronKernel
         return tronMcpEngineFactory::scan( is_array( $autoload ) ? $autoload : array(), getcwd(), $settings ?? self::settings() );
     }
 
-    /** The HTTP transport, or null when [HTTPSettings] Enabled is not "true" for this siteaccess. */
-    public static function httpTransport( string $siteAccess ): ?tronHttpTransport
+    /**
+     * The HTTP transport, or null when [HTTPSettings] Enabled is not "true" for this siteaccess, or $endpoint names
+     * no enabled [Endpoint_<id>] group ('' is the default endpoint /tron/mcp).
+     */
+    public static function httpTransport( string $siteAccess, string $endpoint = '' ): ?tronHttpTransport
     {
         $settings = self::settings();
         $h = (array)( $settings['HTTPSettings'] ?? array() );
@@ -129,6 +132,13 @@ final class tronKernel
             return null;
         if ( !in_array( $siteAccess, (array)( $h['SiteAccesses'] ?? array() ), true ) )
             return null;
+        $named = null;
+        if ( $endpoint !== '' )
+        {
+            $named = tronEndpoint::find( $settings, $endpoint );
+            if ( $named === null )
+                return null;
+        }
         $access = new tronKernelAccessChecker();
         $logger = function ( $level, $message ) {
             if ( class_exists( 'eZDebug' ) )
@@ -142,6 +152,24 @@ final class tronKernel
             'allowedOrigins' => array_values( array_filter( (array)( $h['AllowedOrigins'] ?? array() ) ) ),
             'allowedHosts' => array_values( array_filter( (array)( $h['AllowedHosts'] ?? array() ) ) ),
             'maxBodyBytes' => (int)( $h['MaxBodyBytes'] ?? 1048576 ),
+            'endpoint' => $named,
         ) );
+    }
+
+    /**
+     * Stores the URL alias of an endpoint whose Path is not tron/mcp/<id>: a global alias to the module view, without
+     * a redirect (a redirect would turn the POST into a GET). Returns what happened, for the command line.
+     */
+    public static function installEndpointAlias( tronEndpoint $endpoint ): string
+    {
+        $target = 'tron/mcp/' . $endpoint->id;
+        if ( $endpoint->path === $target )
+            return "the endpoint {$endpoint->id} is served at /$target; no alias needed";
+        if ( !class_exists( 'eZURLAliasML' ) )
+            return 'FAIL: the URL alias system is not available here';
+        $r = eZURLAliasML::storePath( $endpoint->path, 'module:' . $target, false, true, true, false, true, false, false, false );
+        if ( ( $r['status'] ?? false ) !== true )
+            return "FAIL: the alias /{$endpoint->path} could not be stored (status " . var_export( $r['status'] ?? null, true ) . ')';
+        return "PASS: /{$endpoint->path} now serves /$target";
     }
 }

@@ -13,9 +13,10 @@ $ViewList = array();
 
 // The MCP endpoint. It signs callers in with tron tokens, not with a session, so it is listed in
 // [RoleSettings] PolicyOmitList (settings/site.ini.append.php); every call then checks the token user's policies.
+// /tron/mcp is the default endpoint; /tron/mcp/<id> a named one ([Endpoint_<id>] in tron.ini, doc/endpoints.md).
 $ViewList['mcp'] = array(
     'script' => 'mcp.php',
-    'params' => array(),
+    'params' => array( 'Endpoint' ),
 );
 
 // The administration (Setup > tron). Every choice is a view parameter; forms post to the same view.

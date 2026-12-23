@@ -180,7 +180,7 @@ final class tronSkillRunner
                 $ok = false;
                 continue;
             }
-            $allowed = $session->principal->inScope( $t->program ) && $server->permitted( $session, $t->policy, $t->limitedOk );
+            $allowed = $session->principal->inScope( $t->program, $t->name ) && $server->permitted( $session, $t->policy, $t->limitedOk );
             $checks[] = array( 'what' => $u, 'policy' => $t->policy ? implode( '/', $t->policy ) : '', 'allowed' => $allowed, 'write' => $t->write );
             $ok = $ok && $allowed;
         }

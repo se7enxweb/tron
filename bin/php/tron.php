@@ -3,9 +3,11 @@
 /**
  * tron on the command line. Run from the installation root:
  *
- *   TRON_TOKEN=<token> php extension/tron/bin/php/tron.php serve --siteaccess=<sa>   (or --token-file=<f>)
+ *   TRON_TOKEN=<token> php extension/tron/bin/php/tron.php serve --siteaccess=<sa> [--endpoint=<id>]   (or --token-file=<f>)
  *   php extension/tron/bin/php/tron.php install     --siteaccess=<sa> [--dry-run]     create the missing tables
- *   php extension/tron/bin/php/tron.php status      --siteaccess=<sa>                 programs, tools, tables
+ *   php extension/tron/bin/php/tron.php status      --siteaccess=<sa>                 programs, tools, tables, endpoints
+ *   php extension/tron/bin/php/tron.php endpoints   --siteaccess=<sa>                 the named endpoints and what they offer
+ *   php extension/tron/bin/php/tron.php endpoint:alias <id> --siteaccess=<sa>         store the URL alias of an endpoint's Path
  *   TRON_TOKEN=<token> php extension/tron/bin/php/tron.php token:create --siteaccess=<sa> --user=<login> --name=<what for> [--days=90] [--scopes=centre,katalyst] [--out=<file>]
  *   php extension/tron/bin/php/tron.php token:list  --siteaccess=<sa> [--user=<login>]
  *   php extension/tron/bin/php/tron.php token:revoke --siteaccess=<sa> <id|prefix>
@@ -40,7 +42,7 @@ $script = eZScript::instance( array( 'description' => 'tron, the MCP server laye
                                      'use-session' => false, 'use-modules' => true, 'use-extensions' => true,
                                      'debug-output' => false ) );
 $script->startup();
-$options = $script->getOptions( '[user:][token-file:][name:][days:][scopes:][limit:][json:][out:][dry-run]', '[command][argument]', array(), false, true );
+$options = $script->getOptions( '[user:][token-file:][name:][days:][scopes:][limit:][json:][out:][endpoint:][dry-run]', '[command][argument]', array(), false, true );
 $script->initialize();
 $script->setUseDebugOutput( false );
 
@@ -85,12 +87,23 @@ try
             $access = new tronKernelAccessChecker();
             if ( $access->check( $principal, 'tron', 'use' ) !== tronAccessChecker::YES )
                 $finish( 1, "FAIL: tron: the user {$principal->login} does not hold the policy tron/use" );
+            if ( $options['endpoint'] )
+            {
+                // a named endpoint (doc/endpoints.md): its policy, and it narrows what this session sees
+                $endpoint = tronEndpoint::find( $settings, (string)$options['endpoint'] );
+                if ( !$endpoint )
+                    $finish( 1, "FAIL: tron: no enabled endpoint '{$options['endpoint']}' (tron.ini [Endpoint_{$options['endpoint']}] Enabled=enabled)" );
+                if ( $endpoint->policy !== array( 'tron', 'use' ) && $access->check( $principal, $endpoint->policy[0], $endpoint->policy[1] ) !== tronAccessChecker::YES )
+                    $finish( 1, "FAIL: tron: the user {$principal->login} does not hold the policy " . implode( '/', $endpoint->policy ) . " of the endpoint {$endpoint->id}" );
+                $principal->endpoint = $endpoint;
+            }
             $missing = tronSchema::missing( tronKernel::db() );
             if ( $missing )
                 $finish( 1, 'FAIL: tron: missing tables ' . implode( ', ', $missing ) . ' (run tron.php install)' );
             $server = tronKernel::server( function ( $level, $message ) use ( $say ) { $say( "tron $level: $message" ); }, $access );
             $session = new tronSession( $principal, 'stdio', true, null, 'stdio' );
-            $say( 'tron ' . tronVersion::VERSION . " serving stdio as {$principal->login}, " . count( $server->visibleTools( $session ) ) . ' tools' );
+            $say( 'tron ' . tronVersion::VERSION . " serving stdio as {$principal->login}" . ( $principal->endpoint ? ", endpoint {$principal->endpoint->id}" : '' )
+                  . ', ' . count( $server->visibleTools( $session ) ) . ' tools' );
             $code = ( new tronStdioTransport( $server, $session, STDIN, STDOUT ) )->run();
             if ( $session->journal instanceof tronJournalHandle )
                 $session->journal->end( 'the client closed stdin' );      // the activity journal closes the session
@@ -123,8 +136,48 @@ try
                 $out( "  not registered: $n ($why)" );
             $missing = tronSchema::missing( tronKernel::db() );
             $out( '  tables: ' . ( $missing ? 'missing ' . implode( ', ', $missing ) : 'all present' ) );
+            $endpointErrors = array();
+            foreach ( tronEndpoint::all( $settings, $endpointErrors ) as $e )
+            {
+                $row = $e->status( $server->option( 'programs' ), $server->registry()->toolPrograms() );
+                $out( sprintf( '  endpoint %-10s %-8s %-22s %3d tools%s', $e->id, $e->enabled ? 'enabled' : 'disabled', $row['path'], $row['tools'],
+                               $row['skipped'] ? ', skipped: ' . implode( ', ', array_keys( $row['skipped'] ) ) : '' ) );
+            }
+            foreach ( $endpointErrors as $id => $why )
+                $out( "  endpoint $id unusable: $why" );
             $failed = array_filter( $server->option( 'programs' ), function ( $r ) { return $r['state'] === 'failed'; } );
             $finish( $missing || $failed ? 1 : 0, $missing || $failed ? 'FAIL' : 'PASS' );
+            break;
+
+        case 'endpoints':
+            $server = tronKernel::server( null, new tronRoleAccessChecker( array( 'all' => array( '*' . '/*' ) ), array( 0 => array( 'all' ) ) ) );
+            $toolPrograms = $server->registry()->toolPrograms();
+            $row = tronEndpoint::defaultStatus( $server->option( 'programs' ), $toolPrograms );
+            $out( sprintf( '%-10s %-8s %-22s %-14s %3d tools  %s', '(default)', 'enabled', $row['path'], $row['policy'], $row['tools'], 'every program' ) );
+            $endpointErrors = array();
+            foreach ( tronEndpoint::all( $settings, $endpointErrors ) as $e )
+            {
+                $row = $e->status( $server->option( 'programs' ), $toolPrograms );
+                $out( sprintf( '%-10s %-8s %-22s %-14s %3d tools  %s', $e->id, $e->enabled ? 'enabled' : 'disabled', $row['path'], $row['policy'], $row['tools'],
+                               implode( ',', $row['programs'] ) ) );
+                foreach ( $row['skipped'] as $p => $why )
+                    $out( "           skipped program $p: $why" );
+                foreach ( $row['unknown_tools'] as $t )
+                    $out( "           unknown tool $t" );
+            }
+            foreach ( $endpointErrors as $id => $why )
+                $out( "$id unusable: $why" );
+            $finish( $endpointErrors ? 1 : 0, $endpointErrors ? 'FAIL' : 'PASS' );
+            break;
+
+        case 'endpoint:alias':
+            if ( $argument === '' )
+                $finish( 2, 'endpoint:alias needs the endpoint id' );
+            $all = tronEndpoint::all( $settings );
+            if ( !isset( $all[$argument] ) )
+                $finish( 1, "FAIL: no endpoint '$argument' in tron.ini" );
+            $line = tronKernel::installEndpointAlias( $all[$argument] );
+            $finish( strpos( $line, 'FAIL' ) === 0 ? 1 : 0, $line );
             break;
 
         case 'token:create':
@@ -237,7 +290,7 @@ try
             break;
 
         default:
-            $finish( 2, 'usage: tron.php serve|install|status|token:create|token:list|token:revoke|audit:tail|call (see the file header)' );
+            $finish( 2, 'usage: tron.php serve|install|status|endpoints|endpoint:alias|token:create|token:list|token:revoke|audit:tail|call (see the file header)' );
     }
 }
 catch ( Throwable $e )

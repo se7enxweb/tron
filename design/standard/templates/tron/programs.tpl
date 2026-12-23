@@ -15,6 +15,33 @@
     <li class="a4-figure{if $data.counts.ungranted|gt( 0 )} is-warn{/if}"><strong>{$data.counts.ungranted}</strong><span>{'Tools no role grants'|i18n( 'extension/tron' )}</span></li>
 </ul>
 
+<section class="a4-card" aria-labelledby="tron-endpoints-title">
+    <div class="a4-card-head"><h2 class="a4-card-title" id="tron-endpoints-title">{'Endpoints'|i18n( 'extension/tron' )}</h2></div>
+    <div class="a4-card-body"><p class="a4-help">{'An endpoint is an address that offers a chosen set of programs. /tron/mcp offers every program; the named endpoints are the [Endpoint_<id>] groups of tron.ini. The scopes of a token narrow both.'|i18n( 'extension/tron' )|wash}</p></div>
+    <div class="a4-table-wrap">
+    <table class="a4-table a4-tron-endpoints">
+    <thead><tr>
+        <th scope="col">{'Endpoint'|i18n( 'extension/tron' )}</th><th scope="col">{'State'|i18n( 'extension/tron' )}</th>
+        <th scope="col">{'Policy'|i18n( 'extension/tron' )}</th><th scope="col">{'Programs'|i18n( 'extension/tron' )}</th>
+        <th scope="col">{'Tools'|i18n( 'extension/tron' )}</th>
+    </tr></thead>
+    <tbody>
+    {foreach $data.endpoints as $tron_e}
+    <tr>
+        <th scope="row">{if $tron_e.default}<code class="a4-code">{$tron_e.path|wash}</code><br /><span class="a4-muted">{'default'|i18n( 'extension/tron' )}</span>{else}<code class="a4-code">{$tron_e.id|wash}</code>{if $tron_e.path} <code class="a4-code">{$tron_e.path|wash}</code>{/if}{if $tron_e.title}<br /><span class="a4-muted">{$tron_e.title|wash}</span>{/if}{/if}</th>
+        <td>{if $tron_e.error}<span class="a4-badge a4-tron-state is-failed">{'unusable'|i18n( 'extension/tron' )}</span> {$tron_e.error|wash}{elseif $tron_e.enabled}<span class="a4-badge a4-tron-state is-loaded">{'enabled'|i18n( 'extension/tron' )}</span>{else}<span class="a4-badge a4-tron-state is-disabled">{'disabled'|i18n( 'extension/tron' )}</span>{/if}</td>
+        <td><code class="a4-code">{$tron_e.policy|wash}</code></td>
+        <td>{if $tron_e.default}{'every program'|i18n( 'extension/tron' )}{else}{$tron_e.programs|implode( ', ' )|wash}{/if}
+            {foreach $tron_e.skipped as $tron_sp => $tron_why}<br /><span class="a4-muted">{'skipped %program: %why'|i18n( 'extension/tron',, hash( '%program', $tron_sp, '%why', $tron_why ) )|wash}</span>{/foreach}
+            {foreach $tron_e.unknown_tools as $tron_ut}<br /><span class="a4-muted">{'unknown tool %tool'|i18n( 'extension/tron',, hash( '%tool', $tron_ut ) )|wash}</span>{/foreach}</td>
+        <td>{$tron_e.tools}</td>
+    </tr>
+    {/foreach}
+    </tbody>
+    </table>
+    </div>
+</section>
+
 {foreach $data.programs as $tron_p}
 <section class="a4-card a4-tron-program" aria-labelledby="tron-p-{$tron_p.name|wash}">
     <div class="a4-card-head a4-tron-program-head">

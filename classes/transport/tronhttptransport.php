@@ -30,7 +30,8 @@ final class tronHttpTransport
 
     /**
      * Options: allowedOrigins (list; empty: a request with an Origin header is refused), allowedHosts (list; empty:
-     * any Host), maxBodyBytes.
+     * any Host), maxBodyBytes, endpoint (a tronEndpoint: a named endpoint, whose policy the user needs besides
+     * tron/use and which narrows what the session sees; null: /tron/mcp).
      */
     public function __construct( tronServer $server, callable $authenticate, tronAccessChecker $access, tronAuditSink $audit, array $options = array(), ?callable $clock = null )
     {
@@ -38,7 +39,7 @@ final class tronHttpTransport
         $this->authenticate = $authenticate;
         $this->access = $access;
         $this->audit = $audit;
-        $this->options = $options + array( 'allowedOrigins' => array(), 'allowedHosts' => array(), 'maxBodyBytes' => 1048576 );
+        $this->options = $options + array( 'allowedOrigins' => array(), 'allowedHosts' => array(), 'maxBodyBytes' => 1048576, 'endpoint' => null );
         $this->clock = $clock ?: 'time';
     }
 
@@ -90,6 +91,17 @@ final class tronHttpTransport
             $this->auditAuth( $req, "user {$principal->login} lacks tron/use", $principal );
             return self::rpcError( 403, tronProtocol::INVALID_REQUEST, 'Forbidden: this user does not hold the policy tron/use' );
         }
+        $endpoint = $this->options['endpoint'];
+        if ( $endpoint instanceof tronEndpoint )
+        {
+            $policy = $endpoint->policy;
+            if ( $policy !== array( 'tron', 'use' ) && $this->access->check( $principal, $policy[0], $policy[1] ) !== tronAccessChecker::YES )
+            {
+                $this->auditAuth( $req, "user {$principal->login} lacks " . implode( '/', $policy ) . " for the endpoint {$endpoint->id}", $principal );
+                return self::rpcError( 403, tronProtocol::INVALID_REQUEST, 'Forbidden: this endpoint needs the policy ' . implode( '/', $policy ) );
+            }
+            $principal->endpoint = $endpoint;
+        }
 
         // Messages before initialize are fine over HTTP: there is no session to initialize.
         return $layer->serveHttp( $req, new tronSession( $principal, 'http', false, $version ?? null, $req->remote ) );
@@ -103,7 +115,7 @@ final class tronHttpTransport
                 'created' => (int)call_user_func( $this->clock ), 'user_id' => $p ? $p->userId : 0, 'login' => $p ? $p->login : '',
                 'token_id' => $p ? $p->tokenId : 0, 'transport' => 'http', 'remote' => $req->remote, 'method' => 'auth',
                 'target' => '', 'program' => 'tron', 'outcome' => $p ? 'denied' : 'unauthenticated', 'duration_ms' => 0,
-                'detail' => tronRedactor::maskTokens( $reason ),
+                'detail' => tronRedactor::maskTokens( $reason . ( $this->options['endpoint'] instanceof tronEndpoint ? ' (endpoint ' . $this->options['endpoint']->id . ')' : '' ) ),
             ) );
         }
         catch ( Throwable $e )

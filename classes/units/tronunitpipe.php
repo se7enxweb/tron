@@ -162,7 +162,7 @@ final class tronUnitPipe
             if ( !$unit )
                 throw new tronToolError( "Step $n: '{$s['unit']}' is not a unit (units: " . implode( ', ', array_keys( tronUnitCatalog::units() ) ) . ')' );
             $tool = $server->registry()->findTool( $unit['tool'] );
-            if ( !$tool || !$session->principal->inScope( $tool->program ) )
+            if ( !$tool || !$session->principal->inScope( $tool->program, $tool->name ) )
                 throw new tronToolError( "Step $n: the unit {$unit['id']} is not available here (its tool {$unit['tool']} is not registered or switched off)" );
             if ( $tool->write )
                 throw new tronToolError( "Step $n: {$unit['id']} writes; a pipe holds read units only" );
