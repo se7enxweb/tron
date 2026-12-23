@@ -90,3 +90,4 @@ $FunctionList['diff'] = array();            // diff_*: diff engines and renderer
 $FunctionList['api_read'] = array();        // api_endpoints, api_rest_v1, api_rest_v2, api_graphql, api_http_inspect
 $FunctionList['api_write'] = array();       // api_rest_v2_write: content writes through REST v2
 $FunctionList['api_http'] = array();        // api_http_request: requests to allowlisted hosts with named secrets
+$FunctionList['users'] = array();           // user_*: user groups and accounts (as content/read allows; e-mail masked)

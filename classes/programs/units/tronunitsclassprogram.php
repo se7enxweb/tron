@@ -6,7 +6,8 @@
  */
 
 /**
- * The program "class": class.list, class.describe, class.diff. class.diff compares two classes of this
+ * The program "class": class.list, class.describe, class.diff, and the write tools of tronClassEditTools (class_create,
+ * class_draft_create, class_field_add, class_field_update, class_field_remove, class_draft_publish, class_draft_discard). class.diff compares two classes of this
  * installation, or a class with a copy of it from another installation (the class value another installation's
  * class.describe gave), so two installs can be compared without a connection between them.
  */
@@ -15,6 +16,13 @@ final class tronUnitsClassProgram extends tronUnitProgram
     const POLICY = array( 'class', '*' );
     const CLASS_FIELDS = array( 'name', 'groups', 'is_container', 'always_available', 'object_name_pattern', 'url_alias_pattern', 'sort_field', 'sort_order' );
     const ATTRIBUTE_FIELDS = array( 'name', 'datatype', 'required', 'searchable', 'information_collector', 'translatable', 'category', 'placement', 'settings' );
+
+    public function register( tronRegistry $registry, tronEnvironment $env ): void
+    {
+        parent::register( $registry, $env );
+        // the write tools: class drafts and their fields, as the class editor (classes/programs/classedit)
+        tronClassEditTools::register( $registry, $env );
+    }
 
     protected function area(): string
     {
