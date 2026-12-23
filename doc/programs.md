@@ -151,6 +151,13 @@ Check `tron.php status` in the installation afterwards: your program must show `
   forwards to another extension's API.
 - `classes/programs/katalyst/`: a read-only program over another extension's persistent objects, with a column
   allowlist and masking.
+- `classes/programs/content/troncontentdrafttools.php`: write tools on the kernel with computed dry runs, the
+  kernel's object checks behind a limited policy (`limitedOk` plus `targetCheck`), a source interface with a kernel
+  and an array implementation for tests.
+- `classes/programs/classedit/`: a destructive change that runs only as a planned change (`tron_plan` then
+  `tron_apply`), refused as a direct call.
+
+Every built-in program has its page in [programs/](programs/content.md).
 
 ---
 

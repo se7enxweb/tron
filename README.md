@@ -237,7 +237,7 @@ Load balancers, the private mesh and certificates: [doc/hosting.md](doc/hosting.
 
 ## Programs and tools
 
-Exponential Tron ships eighteen programs; your extensions can add more. A user sees only what the endpoint, the
+Exponential Tron ships twenty-two programs; your extensions can add more. A user sees only what the endpoint, the
 token's scopes and the user's policies allow. Every tool goes out with the MCP annotations (`readOnlyHint`,
 `destructiveHint`, `idempotentHint`, `openWorldHint`), so a client knows a read from a change before it calls. The
 index of every tool, with the page for each area: [doc/tools.md](doc/tools.md); the policy matrices:
@@ -249,9 +249,13 @@ index of every tool, with the page for each area: [doc/tools.md](doc/tools.md); 
 | `centre` | tickets, cards and decisions: create, update, comment, move, close, link, list, weekly decision review |
 | `katalyst` | hosting plans, services and orders, read only, without personal data |
 | `search` | the installation's search as the user: full text with filters, sort, paging, facets; the index state |
-| `content` | edit a node's simple attributes as a new published version, with a dry run first |
+| `content` | drafts and versions as an editor works: create, set fields (rich text from Markdown), publish through the workflows, discard; every change a dry run first |
 | `node` | one node with plain attribute values, a subtree, a search, the versions |
-| `class` | content classes: the list, one class with its attributes, the difference between two |
+| `class` | content classes: the list, one class with its attributes, the difference between two; the class editor's changes on a class draft, data removal only as a planned change |
+| `user` | user groups and accounts as the user may read them, e-mail masked, never a password hash |
+| `richtext` | text, Markdown or HTML to rich text XML with the installation's own parser |
+| `seo` | content without a meta title |
+| `translation` | the content languages, content without a translation |
 | `ini` | a setting's value and the file that gives it, the difference between siteaccesses or files |
 | `tpl` | the override chain of a view or template, the template syntax check, a template's text |
 | `layout` | Exponential Layouts: layouts, zones and blocks, rules, which layout a page gets, block types |
