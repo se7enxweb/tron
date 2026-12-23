@@ -1,7 +1,7 @@
 {
     "name": "content",
     "class": "tronContentProgram",
-    "version": "0.0.0.21",
+    "version": "0.0.0.22",
     "requires": "0.0.0.9",
     "title": "Content",
     "description": "Drafts, versions and publishing the way an editor works: a new object or version as a draft, field values on it (rich text from text, Markdown or HTML), publishing through the content/publish operation and its workflows, discarding; plus the shortcut that edits simple attributes as a new published version. Every change is a dry run first."
