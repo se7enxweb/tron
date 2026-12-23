@@ -188,8 +188,9 @@ claude mcp add tron -- ssh -p <port> -o BatchMode=yes root@<node> \
 claude mcp add --transport http tron https://<host>/tron/mcp --header "Authorization: Bearer $TRON_TOKEN"
 ```
 
-Claude Desktop, Cursor, VS Code, any other client, and how to check an entry before a session uses it:
-[doc/clients.md](doc/clients.md).
+Step by step, from the token to the first call (curl, MCP Inspector, Claude Code, VS Code):
+[doc/connect-a-client.md](doc/connect-a-client.md). Claude Desktop, Cursor, any other client, and how to check an
+entry before a session uses it: [doc/clients.md](doc/clients.md).
 
 ## The HTTP transport
 
@@ -226,8 +227,8 @@ curl -s -X POST "$URL" -H "$AUTH" -H 'Content-Type: application/json' -H 'MCP-Pr
 | 202 | a notification, accepted |
 | 400 | unsupported `MCP-Protocol-Version` |
 | 401 | no token, or a malformed, unknown, expired or revoked one, or a disabled user (`WWW-Authenticate: Bearer realm="tron"`) |
-| 403 | a foreign `Origin`, or a user without `tron/use` |
-| 404 | the endpoint is off for this siteaccess |
+| 403 | a foreign `Origin`, or a user without `tron/use` (or without a named endpoint's policy) |
+| 404 | the endpoint is off for this siteaccess, or the named endpoint is unknown or disabled |
 | 405 | not POST (Exponential Tron offers no event stream) |
 | 413 / 415 / 421 | body too large / not `application/json` / Host not in `AllowedHosts[]` |
 
@@ -236,9 +237,44 @@ Load balancers, the private mesh and certificates: [doc/hosting.md](doc/hosting.
 
 ## Programs and tools
 
-Exponential Tron ships three programs; your extensions can add more. A user sees only what the token's scopes and the user's
-policies allow. Full arguments and answers: [doc/tools.md](doc/tools.md); the policy matrices:
+Exponential Tron ships eighteen programs; your extensions can add more. A user sees only what the endpoint, the
+token's scopes and the user's policies allow. Every tool goes out with the MCP annotations (`readOnlyHint`,
+`destructiveHint`, `idempotentHint`, `openWorldHint`), so a client knows a read from a change before it calls. The
+index of every tool, with the page for each area: [doc/tools.md](doc/tools.md); the policy matrices:
 [doc/permissions.md](doc/permissions.md).
+
+| Program | Does |
+|---|---|
+| `tron` | the core: who am I, status, pipes of units, dry runs and their apply, the policy check, agent rules, the activity journal |
+| `centre` | tickets, cards and decisions: create, update, comment, move, close, link, list, weekly decision review |
+| `katalyst` | hosting plans, services and orders, read only, without personal data |
+| `search` | the installation's search as the user: full text with filters, sort, paging, facets; the index state |
+| `content` | edit a node's simple attributes as a new published version, with a dry run first |
+| `node` | one node with plain attribute values, a subtree, a search, the versions |
+| `class` | content classes: the list, one class with its attributes, the difference between two |
+| `ini` | a setting's value and the file that gives it, the difference between siteaccesses or files |
+| `tpl` | the override chain of a view or template, the template syntax check, a template's text |
+| `layout` | Exponential Layouts: layouts, zones and blocks, rules, which layout a page gets, block types |
+| `role` | a role's policies and assignments, users by login or name |
+| `skill` | reviewed chains of units as tools and prompts: catalog, run, draft, validate, fork |
+| `system` | the whole installation through generic tools: fetch functions, operators, module views, allowlisted commands, the API catalog |
+| `web` | public web addresses under an SSRF guard and robots.txt: pages as text, links, metadata, feeds |
+| `browser` | headless browsers as queued jobs: screenshots in light and dark, the DOM, console errors, accessibility, flows |
+| `validate` | HTML, CSS, JSON, XML, YAML, INI, templates, PHP, links, accessibility, formats and SEO, in one result format |
+| `diff` | text and structured diffs (JSON, XML, INI, YAML, classes, layouts, content versions), a three-way merge |
+| `api` | the installation's REST and GraphQL APIs, allowlisted HTTP requests with a dry run, an HTTP inspector |
+
+### Endpoints
+
+`/tron/mcp` offers every program. A named endpoint, `/tron/mcp/<id>`, offers a chosen set for one kind of work, and
+needs its own policy if you give it one: `[Endpoint_<id>]` in tron.ini with `Programs[]` (and, finer, `Tools[]`),
+`Policy`, `Title`, `Instructions` and `Enabled`. Over stdio: `tron.php serve --endpoint=<id>`. Two examples ship
+disabled: `editor` (content, search, node, class reads) and `ops` (settings, templates, layouts, roles, validators,
+diff, system, web, browser, api; `tron/admin`). [doc/endpoints.md](doc/endpoints.md).
+
+The sections below describe the first four programs in detail; the others are in [doc/units.md](doc/units.md),
+[doc/root-programs.md](doc/root-programs.md), [doc/system-adapters.md](doc/system-adapters.md) and
+[doc/skills.md](doc/skills.md).
 
 ### `tron` (core, always on)
 
@@ -577,7 +613,9 @@ The full map is [doc/index.md](doc/index.md). Every page:
 | [doc/index.md](doc/index.md) | The map of the documentation |
 | [doc/quickstart.md](doc/quickstart.md) | Five minutes from installation to the first tool call |
 | [doc/getting-started.md](doc/getting-started.md) | The same path with the reasons, about fifteen minutes |
+| [doc/connect-a-client.md](doc/connect-a-client.md) | Step by step: curl, MCP Inspector, Claude Code, VS Code |
 | [doc/clients.md](doc/clients.md) | Claude Code, Claude Desktop, Cursor, VS Code and other clients over stdio, SSH and HTTP |
+| [doc/endpoints.md](doc/endpoints.md) | Named endpoints: one address per kind of work |
 | [doc/use-cases.md](doc/use-cases.md) | Worked end-to-end examples with real requests and answers |
 | [doc/prompt-cookbook.md](doc/prompt-cookbook.md) | Prompts for agents that work well with Exponential Tron, and anti-patterns |
 | [doc/guides/agent-operator.md](doc/guides/agent-operator.md) | For people who run agents: connect, keep the power small, see what they did |
@@ -601,7 +639,7 @@ The full map is [doc/index.md](doc/index.md). Every page:
 | [doc/faq.md](doc/faq.md) | Short answers |
 | [doc/performance.md](doc/performance.md) | Measured costs, tuning, growth |
 | [doc/compatibility.md](doc/compatibility.md) | Exponential, PHP, databases, runtimes, clients, optional extensions |
-| [doc/tools.md](doc/tools.md) | Every tool, resource and prompt |
+| [doc/tools.md](doc/tools.md) | The index of every program and tool, the annotations |
 | [doc/root-programs.md](doc/root-programs.md) | The root programs web, browser, validate, diff, api: tools, inputs and outputs, the SSRF guard |
 | [doc/web.md](doc/web.md) | web: public addresses under the SSRF guard and robots.txt |
 | [doc/browser.md](doc/browser.md) | browser: install an engine first, then queued headless jobs on the runner node |

@@ -12,6 +12,7 @@ final class tronPrincipal
     /** @var string */ public $login;
     /** @var int 0 when the caller was named on a local command line rather than by a token */ public $tokenId;
     /** @var string[] programs the token is limited to; array( '*' ) for all */ public $scopes;
+    /** @var tronEndpoint|null the named endpoint the caller came through, which narrows like the scopes (null: /tron/mcp) */ public $endpoint = null;
 
     public function __construct( int $userId, string $login, int $tokenId = 0, array $scopes = array( '*' ) )
     {
@@ -21,9 +22,16 @@ final class tronPrincipal
         $this->scopes = $scopes ? array_values( $scopes ) : array( '*' );
     }
 
-    /** Whether the token's scope covers the program (the core program "tron" is always covered). */
-    public function inScope( string $program ): bool
+    /**
+     * Whether the token's scope and the endpoint cover the program, and with $tool that tool of it (the core program
+     * "tron" is always covered).
+     */
+    public function inScope( string $program, ?string $tool = null ): bool
     {
-        return $program === 'tron' || in_array( '*', $this->scopes, true ) || in_array( $program, $this->scopes, true );
+        if ( $program === 'tron' )
+            return true;
+        if ( !in_array( '*', $this->scopes, true ) && !in_array( $program, $this->scopes, true ) )
+            return false;
+        return $this->endpoint === null || $this->endpoint->covers( $program, $tool );
     }
 }

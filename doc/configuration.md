@@ -44,6 +44,11 @@ AllowedHosts[]
 AllowedHosts[]=centre.se7enx.com
 ```
 
+## [Endpoint_<id>]
+
+Named endpoints, `/tron/mcp/<id>`: `Enabled`, `Title`, `Instructions`, `Path`, `Policy`, `Programs[]`, `Tools[]`.
+The examples `editor` and `ops` ship disabled. Every setting: [endpoints.md](endpoints.md).
+
 ## Where each setting is read
 
 | Setting | Read | A change takes effect |

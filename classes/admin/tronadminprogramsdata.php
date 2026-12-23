@@ -55,7 +55,27 @@ final class tronAdminProgramsData
             $p['core'] = $p['name'] === 'tron';
             $programs[] = $p;
         }
-        return array( 'programs' => $programs, 'unavailable' => $full->registry()->unavailableTools(), 'counts' => $counts );
+        return array( 'programs' => $programs, 'unavailable' => $full->registry()->unavailableTools(), 'counts' => $counts,
+                      'endpoints' => $this->endpoints( $full ) );
+    }
+
+    /**
+     * The endpoints ([Endpoint_<id>] in tron.ini, doc/endpoints.md): the default /tron/mcp first, then each named one
+     * with what it offers here, the programs it skips and why, and the groups that cannot be one.
+     */
+    public function endpoints( ?tronServer $server = null ): array
+    {
+        $server = $server ?: $this->c->server( true );
+        $programs = (array)$server->option( 'programs' );
+        $tools = $server->registry()->toolPrograms();
+        $rows = array( tronEndpoint::defaultStatus( $programs, $tools ) + array( 'default' => true, 'error' => '' ) );
+        $errors = array();
+        foreach ( tronEndpoint::all( $this->c->settings(), $errors ) as $e )
+            $rows[] = $e->status( $programs, $tools ) + array( 'default' => false, 'error' => '' );
+        foreach ( $errors as $id => $why )
+            $rows[] = array( 'id' => (string)$id, 'enabled' => false, 'path' => '', 'title' => '', 'policy' => '', 'programs' => array(),
+                             'skipped' => array(), 'tools' => 0, 'unknown_tools' => array(), 'default' => false, 'error' => $why );
+        return $rows;
     }
 
     /**

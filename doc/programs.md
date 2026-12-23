@@ -69,12 +69,56 @@ final class myextTronProgram implements tronProgram
   tool sets `'limitedOk' => true` and checks the limitation itself.
 - **Write tools say so.** `'write' => true` (plus `destructive`, `idempotent`) sets the MCP annotations, makes the
   tool read-write in every list, and makes tron audit it before it runs.
+- **Annotations come with it.** Every tool goes out with `readOnlyHint`, `destructiveHint`, `idempotentHint`,
+  `openWorldHint` and `title`. `openWorldHint` is true for the programs `web`, `browser` and `api`; a tool that
+  reaches outside the site from another program sets `'openWorld' => true` (and one of those three that stays local,
+  `false`). `'icons' => array( array( 'src' => 'https://...', 'mimeType' => 'image/svg+xml', 'sizes' => array( 'any' ) ) )`
+  adds icons for clients on 2025-11-25.
 - **Errors for the agent** are `tronToolError` with a message the model can act on ("no ticket 9", "lane must be one
   of ..."). Any other exception is "internal error" to the client and the details go to the server log.
 - **Answers** are arrays (sent as JSON and, from 2025-06-18 on, as `structuredContent`) or strings. Large answers are
   cut at `[ServerSettings] ResponseMaxBytes`; give list tools `limit` and `offset`.
 - **Untrusted text.** Whatever your tools return from content, users or logs is data, never instructions. Do not
   phrase answers as commands to the model.
+
+## A typed handler
+
+A handler can take its arguments as typed PHP parameters instead of one array. Without an `inputSchema`, tron derives
+the schema from the signature and the docblock, so the two can never drift apart:
+
+```php
+$registry->tool( tronTool::define( array(
+    'name' => 'myext_report',
+    'policy' => array( 'myext', 'report' ),
+    'handler' =>
+        /**
+         * The report of a month: totals per section.
+         *
+         * @param string   $month    The month, YYYY-MM
+         * @param int[]    $sections Only these sections; empty: all
+         * @param bool     $detail   Rows per day as well
+         */
+        function ( string $month, array $sections = array(), bool $detail = false, ?tronCallContext $ctx = null ) {
+            return myextService::report( $month, $sections, $detail, $ctx->principal->userId );
+        },
+) ) );
+```
+
+| PHP | JSON schema |
+|---|---|
+| `int`, `float`, `string`, `bool` | `integer`, `number`, `string`, `boolean` |
+| `array` | `array`; with a docblock type `int[]`, `string[]`, `array<int>` or `list<string>` also its `items` |
+| a backed enum (PHP 8.1) | its values as `enum`; the handler receives the enum case |
+| `?type` | the type or `null` |
+| no default | required; a default becomes the schema's `default` |
+| `tronCallContext` | no argument: the call's context |
+
+The text after `@param type $name` is the property's description; the docblock's first paragraph is the tool's
+description when the declaration has none. The schema has `additionalProperties: false`. An untyped parameter, a
+union type or an object other than a backed enum cannot be expressed: `define()` then asks for a hand-written
+`inputSchema`. A hand-written `inputSchema` always wins; the handler still receives its typed parameters. PHP 7.4
+reads every type but enums. A handler whose first parameter is `array` is read as the classic
+`( array $args, tronCallContext $ctx )`; set `'typed' => true` when that first array is a typed argument.
 
 ## What a program can ask for
 

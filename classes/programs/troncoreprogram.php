@@ -99,7 +99,7 @@ final class tronCoreProgram implements tronProgram
         };
         $target = function ( string $name, tronCallContext $ctx, tronServer $srv ): tronTool {
             $tool = $srv->registry()->findTool( $name );
-            if ( !$tool || !$ctx->principal->inScope( $tool->program ) )
+            if ( !$tool || !$ctx->principal->inScope( $tool->program, $tool->name ) )
                 throw new tronToolError( "Unknown tool: $name" );
             return $tool;
         };

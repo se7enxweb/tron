@@ -137,6 +137,15 @@ final class tronRegistry
         return array_values( $t );
     }
 
+    /** @return array<string,string> tool name => program, sorted by name */
+    public function toolPrograms(): array
+    {
+        $out = array();
+        foreach ( $this->tools() as $t )
+            $out[$t->name] = $t->program;
+        return $out;
+    }
+
     /** @return tronResource[] */
     public function resources(): array
     {

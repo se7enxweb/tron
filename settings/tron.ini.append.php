@@ -119,6 +119,59 @@ ScanRegister=disabled
 Class=tronMcpTronEngine
 Label=tron
 
+# ---- Named endpoints (doc/endpoints.md) ----
+#
+# /tron/mcp offers every program (the token's scopes and the user's policies decide). A named endpoint is a second
+# address, /tron/mcp/<id>, that offers a chosen set of programs for one kind of work; the token's scopes narrow it
+# further. Over stdio: tron.php serve --endpoint=<id>. Every call through it records the endpoint in the audit log.
+#
+#   [Endpoint_<id>]          id a-z0-9_, at most 32 characters
+#   Enabled=enabled|disabled the address answers 404 while disabled
+#   Title=                   the server title clients show (empty: [ServerSettings] Title)
+#   Instructions=            appended to the instructions of initialize
+#   Path=                    empty: tron/mcp/<id>; another path is served through a URL alias (tron.php endpoint:alias <id>)
+#   Policy=                  module/function a user needs besides tron/use (empty: tron/use only)
+#   Programs[]               the programs offered; the core program tron always is; one not installed is skipped
+#   Tools[]                  optional, finer: a program with a tool listed here offers only its listed tools
+#
+# Two examples ship disabled; enable them in settings/override/tron.ini.append.php.
+
+[Endpoint_editor]
+Enabled=disabled
+Title=Exponential editor
+Instructions=You work with an editor on the site's content: find, read and improve it. Use the content, search and node tools; ask before changing anything.
+Path=
+Policy=
+Programs[]
+Programs[]=content
+Programs[]=search
+Programs[]=node
+Programs[]=class
+Programs[]=richtext
+Tools[]
+Tools[]=class_list
+Tools[]=class_describe
+Tools[]=class_diff
+
+[Endpoint_ops]
+Enabled=disabled
+Title=Exponential operations
+Instructions=You work with an operator on the installation: settings, templates, layouts, roles, checks and the system.
+Path=
+Policy=tron/admin
+Programs[]
+Programs[]=ini
+Programs[]=tpl
+Programs[]=layout
+Programs[]=role
+Programs[]=validate
+Programs[]=diff
+Programs[]=system
+Programs[]=web
+Programs[]=browser
+Programs[]=api
+Tools[]
+
 [PromptRules]
 # The agent rules layer (doc/agent-rules.md): the site's AGENTS.md and the Exponential MASTER.md, served to agents as
 # tron://rules/* and the prompt tron_project_rules, and appended to the instructions of every session. MASTER.md

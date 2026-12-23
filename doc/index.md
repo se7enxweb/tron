@@ -11,6 +11,7 @@ documentation. Every page lives in this directory; the README at the top of the 
 |---|---|
 | [quickstart.md](quickstart.md) | Five minutes from installation to the first tool call |
 | [getting-started.md](getting-started.md) | The same path with the reasons, about fifteen minutes |
+| [connect-a-client.md](connect-a-client.md) | From a token to the first call: curl, MCP Inspector, Claude Code, VS Code |
 | [clients.md](clients.md) | Claude Code, Claude Desktop, Cursor, VS Code and any other MCP client, over stdio, SSH and HTTP |
 | [use-cases.md](use-cases.md) | Worked end-to-end examples: tickets, triage, decisions, links, reports, reviews |
 | [prompt-cookbook.md](prompt-cookbook.md) | Prompts that work well with Exponential Tron's tools, and the ones to avoid |
@@ -37,6 +38,7 @@ documentation. Every page lives in this directory; the README at the top of the 
 | [audit.md](audit.md) | Sinks, fields, outcomes, masking, reading with the CLI, the admin view, `jq`, SQL, fail2ban, retention |
 | [activity-journal.md](activity-journal.md) | What tron did, as a story: sessions, intent, steps, objects, diffs, background jobs, hash chain, Setup > tron > Activity |
 | [http-transport.md](http-transport.md) | The HTTP endpoint: switching it on, the checks and statuses, a curl session, browsers |
+| [endpoints.md](endpoints.md) | Named endpoints /tron/mcp/<id>: a chosen set of programs per kind of work |
 | [hosting.md](hosting.md) | stdio over SSH on a private mesh, public HTTPS behind a load balancer, Apache, request filter |
 | [multi-site.md](multi-site.md) | Several siteaccesses, separate databases, several installations, clusters |
 | [runbook.md](runbook.md) | Install, verify, operate, roll back, each step with its undo; publishing |
@@ -50,7 +52,7 @@ documentation. Every page lives in this directory; the README at the top of the 
 
 | Page | Covers |
 |---|---|
-| [tools.md](tools.md) | Every tool, resource and prompt with arguments and answers; error forms |
+| [tools.md](tools.md) | The index of every program and tool, the annotations; arguments and answers; error forms |
 | [root-programs.md](root-programs.md) | The root programs web, browser, validate, diff, api: every tool with its input and output, the SSRF guard, install-then-use for browsers |
 | [web.md](web.md) | web: fetching public addresses under the SSRF guard and robots.txt, extraction, search |
 | [browser.md](browser.md) | browser: installing engines first, queued headless jobs on the runner node, screenshots, DOM, console, accessibility, flows |

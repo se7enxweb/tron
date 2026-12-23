@@ -1,6 +1,7 @@
 <?php
 /**
- * The MCP endpoint over streamable HTTP: /tron/mcp (behind the load balancer: /mcp, see doc/hosting.md).
+ * The MCP endpoint over streamable HTTP: /tron/mcp (behind the load balancer: /mcp, see doc/hosting.md), and the named
+ * endpoints /tron/mcp/<id> (doc/endpoints.md).
  *
  * Answers 404 unless tron.ini [HTTPSettings] Enabled=true and the siteaccess is listed in SiteAccesses[].
  * Everything else (token, policies, audit) is tronHttpTransport's.
@@ -12,7 +13,9 @@
 
 $current = eZSiteAccess::current();
 $siteAccess = is_array( $current ) && isset( $current['name'] ) ? (string)$current['name'] : '';
-$transport = tronKernel::httpTransport( $siteAccess );
+// a named endpoint (/tron/mcp/<id>) is a view parameter; an unknown or disabled one answers 404 like a closed endpoint
+$endpoint = isset( $Params['Endpoint'] ) && is_string( $Params['Endpoint'] ) ? $Params['Endpoint'] : '';
+$transport = tronKernel::httpTransport( $siteAccess, $endpoint );
 if ( $transport === null )
 {
     $response = tronHttpResponse::json( 404, tronServer::errorResponse( null, tronProtocol::INVALID_REQUEST, 'Not found' ) );
