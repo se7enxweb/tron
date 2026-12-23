@@ -1,7 +1,7 @@
 {
     "name": "class",
     "class": "tronUnitsClassProgram",
-    "version": "0.0.0.20",
+    "version": "0.0.0.21",
     "title": "Class units",
     "description": "Content classes: read units (the list, one class with its attributes, the difference between two classes or two installations' copies of one) and the class editor's writes on a class draft (create, fields added, changed and removed, publish, discard), every one a dry run first; a removal of data runs only as a planned change.",
     "units": [
