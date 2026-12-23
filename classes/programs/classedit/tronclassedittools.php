@@ -289,13 +289,13 @@ final class tronClassEditTools
         foreach ( self::$planned as $k => $ref )
             if ( $ref->get() === null )
                 unset( self::$planned[$k] );
-        self::$planned[spl_object_hash( $ctx ) . ':' . tronRowDiff::hash( $a )] = WeakReference::create( $ctx );
+        self::$planned[spl_object_id( $ctx ) . ':' . tronRowDiff::hash( $a )] = WeakReference::create( $ctx );
     }
 
     /** Whether the plan of exactly these arguments was computed for this very call context (tron_apply does that). */
     private static function marked( tronCallContext $ctx, array $a ): bool
     {
-        $k = spl_object_hash( $ctx ) . ':' . tronRowDiff::hash( $a );
+        $k = spl_object_id( $ctx ) . ':' . tronRowDiff::hash( $a );
         $ok = isset( self::$planned[$k] ) && self::$planned[$k]->get() === $ctx;
         unset( self::$planned[$k] );
         return $ok;
