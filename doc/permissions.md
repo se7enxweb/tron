@@ -43,6 +43,7 @@ change).
 | `centre_decide` | record a decision |
 | `katalyst_read` | Katalyst services, plans and orders, with domains masked |
 | `katalyst_detail` | full domains, and filtering services by domain |
+| `users` | the program user: user groups and accounts (masked), each still checked with the user's content/read |
 
 Programs from other extensions name their own module/function pairs; they appear in Setup > tron > Programs and tools
 with the roles that grant them.
@@ -91,6 +92,22 @@ contract tools (`centre_whoami`, `centre_list_projects`, ... `centre_record_deci
 | `katalyst_services_list` | tron/katalyst_read; the `domain` filter and unmasked domains need tron/katalyst_detail | read |
 | `katalyst_orders_list` | tron/katalyst_read | read |
 
+### Programs content, class, user, richtext, seo and translation
+
+These use the kernel's own functions, so the roles editors already have open them; the object checks run as in the
+admin. Details per program: [programs/](programs/content.md).
+
+| Tool | Policy | Kind |
+|---|---|---|
+| `content_draft_create` | content/create, limited is fine (the parent's create check with class and language) | write |
+| `content_version_create`, `content_draft_update`, `content_draft_discard` | content/edit, limited is fine (the object's edit check); a draft only by its creator | write |
+| `content_version_publish` | content/edit, limited is fine; content/publish for an object held for review | write |
+| `content_draft_list` | content/read, limited is fine (your own drafts) | read |
+| `class_create`, `class_draft_create`, `class_field_add`, `class_field_update`, `class_field_remove`, `class_draft_publish`, `class_draft_discard` | class/* | write |
+| `user_group_list`, `user_list`, `user_get` | tron/users, then content/read on every group and account | read |
+| `richtext_convert` | tron/use | read |
+| `seo_missing_meta_title`, `translation_languages`, `translation_missing` | content/read, limited is fine (every result checked) | read |
+
 ## The matrix: role by tool
 
 The suggested roles, and what each sees. "W" marks a write tool. The test suite checks this exact table for every role
@@ -121,7 +138,8 @@ sees every tool. Do not do that: make a dedicated user per agent with only the r
 ## Limitations
 
 A policy granted **with limitations** (Section, Subtree, SiteAccess ...) comes back from the kernel as "limited". Exponential Tron
-treats it as **not granted**, unless the tool declares `limitedOk` and checks the limitation itself. No built-in tool
+treats it as **not granted**, unless the tool declares `limitedOk` and checks the limitation itself. The tools on the
+kernel's content functions declare it and leave the check to the kernel's object checks; no tool on a tron function
 declares it, so grant tron's functions without limitations. This fails closed: a limitation can never be ignored by
 accident.
 

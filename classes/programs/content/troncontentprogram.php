@@ -7,7 +7,9 @@
 
 /**
  * The program "content": content_node_update, a write that publishes a new version of a node's object with some
- * simple attributes changed (text line, text block, integer, float, checkbox), as the session's user.
+ * simple attributes changed (text line, text block, integer, float, checkbox), as the session's user; and the draft
+ * tools (tronContentDraftTools): content_draft_create, content_version_create, content_draft_update,
+ * content_version_publish, content_draft_discard, content_draft_list.
  *
  * Gates: the policy content/edit (limited is fine), then the kernel's own object check for that node and user. Its
  * dry run (tron_plan) is a computed plan (doc/dry-run.md): the exact attribute changes from the current version, the
@@ -23,6 +25,9 @@ final class tronContentProgram implements tronProgram
 
     public function register( tronRegistry $registry, tronEnvironment $env ): void
     {
+        // the draft tools: create, change, publish, discard and list drafts (troncontentdrafttools.php)
+        tronContentDraftTools::register( $registry, $env );
+
         $source = $env->has( 'content.source' ) ? $env->get( 'content.source' ) : null;
         if ( $source === null && class_exists( 'eZContentObjectTreeNode' ) )
             $source = new tronContentKernelSource();
@@ -125,38 +130,7 @@ final class tronContentProgram implements tronProgram
 
     private static function normalise( string $type, $value, string $identifier ): string
     {
-        if ( is_array( $value ) || is_object( $value ) || $value === null )
-            throw new tronToolError( "The value of '$identifier' must be a string, a number or a boolean" );
-        switch ( $type )
-        {
-            case 'ezboolean':
-                if ( is_bool( $value ) )
-                    return $value ? '1' : '0';
-                if ( in_array( (string)$value, array( '0', '1' ), true ) )
-                    return (string)$value;
-                throw new tronToolError( "'$identifier' is a checkbox: give true, false, 1 or 0" );
-            case 'ezinteger':
-                if ( is_int( $value ) || ( is_string( $value ) && preg_match( '/^-?\d{1,18}$/', $value ) ) )
-                    return (string)(int)$value;
-                throw new tronToolError( "'$identifier' is an integer" );
-            case 'ezfloat':
-                if ( is_int( $value ) || is_float( $value ) || ( is_string( $value ) && is_numeric( $value ) ) )
-                {
-                    $f = (float)$value;
-                    if ( !is_finite( $f ) )
-                        throw new tronToolError( "'$identifier' is a finite number" );
-                    return (string)$f;
-                }
-                throw new tronToolError( "'$identifier' is a number" );
-        }
-        $s = is_bool( $value ) ? ( $value ? '1' : '0' ) : (string)$value;
-        if ( $type === 'ezstring' && ( strpos( $s, "\n" ) !== false || ( function_exists( 'mb_strlen' ) ? mb_strlen( $s, 'UTF-8' ) : strlen( $s ) ) > 255 ) )
-            throw new tronToolError( "'$identifier' is a text line: one line, at most 255 characters" );
-        if ( strlen( $s ) > 65000 )
-            throw new tronToolError( "'$identifier' is longer than 65000 bytes" );
-        if ( function_exists( 'mb_check_encoding' ) && !mb_check_encoding( $s, 'UTF-8' ) )
-            throw new tronToolError( "'$identifier' is not valid UTF-8" );
-        return $s;
+        return tronContentValues::simple( $type, $value, $identifier );
     }
 
     private static function shape( array $n ): array

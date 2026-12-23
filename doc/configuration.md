@@ -28,6 +28,9 @@ instead of adding to it. After a change: `php bin/php/ezcache.php --clear-tag=in
 | | Lanes[] | inbox, next, doing, waiting, done | tron's tables: lanes in board order |
 | | Boards[] | (none) | tron's tables: boards that exist; empty: any name |
 | KatalystSettings | Source | kernel | `kernel`: sevenx_katalyst in this installation; `none` |
+| UserSettings | GroupClasses[] | user_group | the classes whose objects are user groups ([programs/user.md](programs/user.md)) |
+| SeoSettings | MetaTitleAttributes[] | meta_title, seo_title | field identifiers that hold a meta title ([programs/seo.md](programs/seo.md)) |
+| | MetaTitleDatatypes[] | xrowmetadata | datatypes whose fields are meta titles whatever their identifier |
 | SkillPackSettings | TronPacks | enabled | `enabled`: tron's own skill packs in `share/skills` are loaded |
 | | ExtensionScan | enabled | `enabled`: active extensions are scanned for `tron/skills/<pack>/pack.json` (each pack needs its `[SkillPack_<id>]` group) |
 | | Disabled[] | (none) | skill pack ids to leave out ([skills.md](skills.md)) |

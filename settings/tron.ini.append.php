@@ -275,4 +275,19 @@ ExtensionScan=enabled
 # Pack ids to leave out
 Disabled[]
 
+# ---- The programs user, seo (doc/programs/user.md, doc/programs/seo.md) ----
+
+[UserSettings]
+# The classes whose objects are user groups (user_group_list, user_list)
+GroupClasses[]
+GroupClasses[]=user_group
+
+[SeoSettings]
+# seo_missing_meta_title: fields that hold a page's meta title, by identifier ...
+MetaTitleAttributes[]
+MetaTitleAttributes[]=meta_title
+MetaTitleAttributes[]=seo_title
+# ... and by datatype (metadata datatypes that store XML: their title element counts)
+MetaTitleDatatypes[]
+MetaTitleDatatypes[]=xrowmetadata
 */ ?>

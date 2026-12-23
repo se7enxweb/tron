@@ -1,0 +1,8 @@
+{
+    "name": "translation",
+    "class": "tronTranslationProgram",
+    "version": "0.0.0.21",
+    "requires": "0.0.0.9",
+    "title": "Translations",
+    "description": "The content languages, and the content under a node without a translation in a language, as the calling user may read it."
+}

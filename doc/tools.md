@@ -13,9 +13,13 @@ the schema are refused. Write tools are marked *write*; every other tool only re
 | `centre` | `centre_ticket_create`, `_update`, `_comment`, `_move`, `_close`, `_link`, `centre_decision_record` (all *write*), `centre_ticket_list`, `centre_ticket_get`, `centre_board_view`, `centre_decision_review`, `centre_links_find` | [below](#program-centre-exponential-trons-own-tables) |
 | `katalyst` | `katalyst_plans_list`, `katalyst_services_list`, `katalyst_orders_list` | [below](#program-katalyst) |
 | `search` | `search_query`, `search_index` | [below](#program-search), [units.md](units.md#search) |
-| `content` | `content_node_update` (*write*, with a dry run) | [dry-run.md](dry-run.md) |
+| `content` | `content_draft_create`, `content_version_create`, `content_draft_update`, `content_version_publish`, `content_draft_discard`, `content_node_update` (all *write*, with a dry run), `content_draft_list` | [programs/content.md](programs/content.md), [dry-run.md](dry-run.md) |
 | `node` | `node_read`, `node_tree`, `node_find`, `node_versions` | [units.md](units.md#catalog-wave-a-read) |
-| `class` | `class_list`, `class_describe`, `class_diff` | [units.md](units.md#catalog-wave-a-read) |
+| `class` | `class_list`, `class_describe`, `class_diff`; `class_create`, `class_draft_create`, `class_field_add`, `class_field_update`, `class_field_remove`, `class_draft_publish`, `class_draft_discard` (all *write*, with a dry run) | [units.md](units.md#catalog-wave-a-read), [programs/class.md](programs/class.md) |
+| `user` | `user_group_list`, `user_list`, `user_get` | [programs/user.md](programs/user.md) |
+| `richtext` | `richtext_convert` | [programs/richtext.md](programs/richtext.md) |
+| `seo` | `seo_missing_meta_title` | [programs/seo.md](programs/seo.md) |
+| `translation` | `translation_languages`, `translation_missing` | [programs/translation.md](programs/translation.md) |
 | `ini` | `ini_resolve`, `ini_diff`, `ini_list` | [units.md](units.md#catalog-wave-a-read) |
 | `tpl` | `tpl_resolve`, `tpl_lint`, `tpl_source` | [units.md](units.md#catalog-wave-a-read) |
 | `layout` | `layout_list`, `layout_read`, `layout_rule_list`, `layout_rule_resolve`, `layout_block_definitions` | [units.md](units.md#catalog-wave-a-read) |

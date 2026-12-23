@@ -1,0 +1,8 @@
+{
+    "name": "richtext",
+    "class": "tronRichTextProgram",
+    "version": "0.0.0.21",
+    "requires": "0.0.0.9",
+    "title": "Rich text",
+    "description": "Converts plain text, Markdown or HTML into the stored XML of a rich text field with the installation's own input parser; reads and changes nothing."
+}

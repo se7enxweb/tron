@@ -13,6 +13,8 @@
  * @package tron
  */
 
+require_once __DIR__ . '/programsworld.php';
+
 final class TronFuzzWorld
 {
     /** @var tronServer */ public $server;
@@ -65,6 +67,12 @@ final class TronFuzzWorld
         $services = array(
             'katalyst.source' => self::katalyst(),
             'content.source' => self::content( $clock ),
+            // the programs content (drafts), class (writes), user, richtext, seo and translation
+            'content.drafts' => TronProgramsWorld::drafts(),
+            'class.edit' => TronProgramsWorld::classes(),
+            'user.source' => TronProgramsWorld::users(),
+            'lookup.source' => TronProgramsWorld::lookup(),
+            'richtext.converter' => new tronRichTextArrayConverter(),
         );
         if ( $kind === 'bridge' )
             $services['centre.api'] = function () { return TronFuzzWorld::centreApi(); };
