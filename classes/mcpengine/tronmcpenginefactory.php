@@ -200,6 +200,8 @@ final class tronMcpEngineFactory
                         'destructive' => !empty( $def['destructive'] ),
                         'idempotent' => !empty( $def['idempotent'] ),
                         'limitedOk' => !empty( $def['limitedOk'] ),
+                        'openWorld' => isset( $def['openWorld'] ) ? (bool)$def['openWorld'] : ( isset( $def['annotations']['openWorldHint'] ) ? (bool)$def['annotations']['openWorldHint'] : null ),
+                        'typed' => false,
                         'handler' => function ( array $args, tronCallContext $ctx ) use ( $engine, $name ) {
                             return $engine->callTool( $name, $args, $ctx->principal );
                         },

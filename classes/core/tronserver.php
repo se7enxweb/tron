@@ -194,7 +194,7 @@ final class tronServer
     private function toolsList( array $params, tronSession $session ): array
     {
         $withOutput = tronProtocol::hasStructuredContent( $session->protocolVersion );
-        $all = array_map( function ( tronTool $t ) use ( $withOutput ) { return $t->definition( $withOutput ); }, $this->visibleTools( $session ) );
+        $all = array_map( function ( tronTool $t ) use ( $withOutput, $session ) { return $t->definition( $withOutput, $session->protocolVersion ); }, $this->visibleTools( $session ) );
         return $this->page( $all, $params, 'tools' );
     }
 
