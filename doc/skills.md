@@ -132,7 +132,7 @@ A skill with `"wave": "B"` may end in one write unit that has a dry run. That la
 `effects`. The skill answers it; the caller reads it and applies exactly those arguments with
 `tron_apply { plan_id, tool, arguments }`, as the same user. The unit's own checks and policies decide the dry run, so a
 skill plans nothing its caller could not plan by hand. Any other step on a write unit is refused. Example: the pack
-[layouts-and-blocks](skill-packs/layouts-and-blocks.md) (`layout.new`, `layout.block-add`, `layout.publish` ...).
+[layouts-and-blocks](skill-packs/layouts-and-blocks.md) (`layout.new`, `layout.copy`, `layout.block-add`, `layout.publish`, `layout.delete` ...).
 
 ### Steps
 

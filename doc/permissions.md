@@ -104,7 +104,8 @@ admin. Details per program: [programs/](programs/content.md).
 | `content_version_publish` | content/edit, limited is fine; content/publish for an object held for review | write |
 | `content_draft_list` | content/read, limited is fine (your own drafts) | read |
 | `layout_list`, `layout_read`, `layout_rule_list`, `layout_rule_resolve`, `layout_block_definitions` | explayouts/read | read |
-| `layout_create`, `layout_draft_*`, `layout_zone_*`, `layout_block_*`, `layout_rule_*` (the fifteen write units) | explayouts/edit, limited is fine; node parameters with the node's read check | write, plan first |
+| `layout_create`, `layout_copy`, `layout_update`, `layout_shared_set`, `layout_draft_*`, `layout_zone_*`, `layout_block_*`, `layout_rule_*` (write units) | explayouts/edit, limited is fine; node parameters with the node's read check | write, plan first |
+| `layout_delete` | explayouts/edit, limited is fine (Exponential Layouts has no separate delete policy: the editor deletes with edit) | write, destructive, plan first |
 | `class_create`, `class_draft_create`, `class_field_add`, `class_field_update`, `class_field_remove`, `class_draft_publish`, `class_draft_discard` | class/* | write |
 | `user_group_list`, `user_list`, `user_get` | tron/users, then content/read on every group and account | read |
 | `richtext_convert` | tron/use | read |

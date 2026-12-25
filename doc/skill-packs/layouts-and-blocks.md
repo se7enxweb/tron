@@ -1,10 +1,10 @@
 # Skill pack: Layouts and blocks
 
-Exponential Layouts: layout inventory, shared layouts, drafts, zones and their links, blocks and broken blocks, which layout a node or URL gets and why, rules, block definitions by category; and the plans that build one: a new layout, a draft, blocks, zone links, publishing and rules (wave B: each plans a change, tron_apply makes it).
+Exponential Layouts: layout inventory, shared layouts, drafts, zones and their links, blocks and broken blocks, which layout a node or URL gets and why, rules, block definitions by category; and the plans that build one: a new layout, a copy, a draft, blocks, zone links, publishing, rules and deleting a layout (wave B: each plans a change, tron_apply makes it).
 
-- Pack: `layouts-and-blocks` 0.0.0.2 in `share/skills/layouts-and-blocks/` (Exponential Tron's own packs)
+- Pack: `layouts-and-blocks` 0.0.0.3 in `share/skills/layouts-and-blocks/` (Exponential Tron's own packs)
 - Prefix: `layout.`
-- Skills: 26
+- Skills: 28
 - Works on: `explayouts`
 - Audience: Site builders and editors who work with Exponential Layouts.
 
@@ -38,6 +38,8 @@ Exponential Layouts: layout inventory, shared layouts, drafts, zones and their l
 | `layout.publish` | Plans publishing the draft: what it replaces and the enabled rules that start showing it. | `--layout-id` | layout_draft_publish | B |
 | `layout.rule-for-path` | Plans a rule that gives one URL path a published layout (disabled unless `--enabled`). | `--layout-id`, `--path`, `--enabled` | layout_rule_add | B |
 | `layout.rule-switch-on` | Plans switching a layout rule on. | `--rule-id` | layout_rule_enable | B |
+| `layout.copy` | Plans a copy of a published layout as a new draft with a new identifier and name (no rules). | `--layout-id`, `--new-identifier`, `--name` | layout_copy | B |
+| `layout.delete` | Plans removing a layout for good, published and draft, listing the rules and links that hold it. | `--layout-id`, `--with-rules`, `--unlink-zones` | layout_delete | B |
 
 ## Planning a change (wave B)
 

@@ -63,6 +63,10 @@ fine) for all of them; details in [programs/layout.md](programs/layout.md).
 | `layout.draft_create` | `layout_draft_create` | `layout-ref` | `layout-change` | `layout_id` or `identifier` |
 | `layout.draft_publish` | `layout_draft_publish` | `layout-ref` | `layout-change` | `layout_id` or `identifier` |
 | `layout.draft_discard` | `layout_draft_discard` | `layout-ref` | `layout-change` | `layout_id` or `identifier` (*destructive*) |
+| `layout.delete` | `layout_delete` | `layout-ref` | `layout-change` | layout, `with_rules` (false), `unlink_zones` (false) (*destructive*) |
+| `layout.copy` | `layout_copy` | `layout-ref` | `layout-change` | layout, `new_identifier`*, `name`*, `shared` (false) |
+| `layout.update` | `layout_update` | `layout-ref` | `layout-change` | layout, `name`* |
+| `layout.shared_set` | `layout_shared_set` | `layout-ref` | `layout-change` | layout, `shared`* |
 | `zone.link` | `layout_zone_link` | `layout-ref` | `layout-change` | layout, `zone`*, `shared_layout`* (identifier or id), `shared_zone` (same as zone) |
 | `zone.unlink` | `layout_zone_unlink` | `layout-ref` | `layout-change` | layout, `zone`* |
 | `block.add` | `layout_block_add` | `layout-ref` | `layout-change` | layout, `zone`*, `definition`*, `name`, `view_type`, `item_view_type`, `parameters`, `position` (last) |
