@@ -148,8 +148,9 @@ setting) is a parameter with a default and examples, not a skill of its own. Shi
   `requires.units` and its wave in `requires.wave`.
 - A skill whose unit is not registered here is `parked`, with the reason (`waits for the unit X (wave B)`, or the
   reason its program left it out, e.g. a missing extension). It runs nothing and is offered nowhere.
-- A skill whose unit writes is `parked` until wave B: writes in a skill run only behind a dry run of the whole chain
-  and an approval of that plan.
+- A skill of wave B may end in one write unit that has a dry run: that last step only plans (the skill answers the
+  plan with `tool` and `arguments`, the caller applies it with `tron_apply`). A skill that runs a write unit anywhere
+  else, or in another wave, is `parked`: a chain of writes waits for a dry run of the whole chain.
 - A pack whose `requires.tron` is newer than the running Exponential Tron is `incompatible`.
 
 Programs an extension ships follow Exponential Tron's tool contract (section 11) and are listed in Setup > tron > Programs and

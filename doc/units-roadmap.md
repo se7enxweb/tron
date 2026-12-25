@@ -13,7 +13,7 @@ versions), classes (describe, list, diff), Exponential Layouts (layouts, rules, 
 and roles (describe, find users). The type catalog, `tron_pipe` (read only, at most 8 steps and 100 calls) and the
 resource `tron://units`. Nothing in wave A changes the installation.
 
-## Wave B: write units with a dry run
+## Wave B: write units with a dry run (layouts done)
 
 Units that change one thing each, every one with a dry run (`tron_plan`, then `tron_apply` with the plan id), so an
 agent first sees the exact change and a person can approve it:
@@ -23,12 +23,15 @@ agent first sees the exact change and a person can approve it:
 - nodes: create, update attributes, move, hide or reveal, add a location; never remove in this wave;
 - classes: add an attribute, change an attribute's settings, create a class from a class value (as class.describe
   gives it);
-- layouts: create a draft, add or move a block, link a zone to a shared layout, publish a draft, add a rule;
+- layouts (done in 0.0.0.23, [programs/layout.md](programs/layout.md)): create a layout or a draft, discard or
+  publish a draft, link and unlink a zone, add, update, move and remove a block, add, update, enable, disable and
+  remove a rule;
 - roles: assign or unassign a role with a limitation.
 
 A write unit's output type is a `change` (what was planned or applied, with before and after); its input types are
-the same refs the read units use, so a read pipe can select what a write unit then changes. `tron_pipe` will run write
-units only as a plan (every step a dry run) until each step is applied.
+the same refs the read units use, so a read pipe can select what a write unit then changes. `tron_pipe` holds read
+units only; a write unit is planned and applied on its own, or planned by the last step of a wave B skill
+([skills.md](skills.md)), which answers the plan for the caller to apply.
 
 ## Wave C: data movers
 
