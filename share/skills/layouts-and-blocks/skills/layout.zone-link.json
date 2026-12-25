@@ -1,0 +1,124 @@
+{
+    "name": "layout.zone-link",
+    "title": "Plan a zone link to a shared layout",
+    "purpose": "Plans linking a zone of the layout's draft to the same zone of a published shared layout (header, footer), so it shows that layout's blocks.",
+    "version": "0.0.0.1",
+    "author": "7x",
+    "license": "GPL-2.0-or-later",
+    "tags": [
+        "layouts",
+        "zones"
+    ],
+    "use_case": "Giving a landing page the site header and footer",
+    "parameters": {
+        "layout_id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "The layout id (published or draft row).",
+            "examples": [
+                27
+            ],
+            "option": "--layout-id",
+            "short": "-l"
+        },
+        "zone": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+            "description": "A zone identifier of the layout (layout.zones lists them).",
+            "examples": [
+                "main"
+            ],
+            "option": "--zone",
+            "short": "-z"
+        },
+        "shared_layout": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,150}$",
+            "description": "The shared layout's identifier or id (layout.shared lists them).",
+            "examples": [
+                "header_footer"
+            ],
+            "option": "--shared",
+            "short": "-s"
+        }
+    },
+    "requires": {
+        "tron": "0.0.0.23",
+        "units": [
+            "layout_zone_link"
+        ],
+        "programs": [
+            "layout"
+        ],
+        "wave": "B"
+    },
+    "steps": [
+        {
+            "id": "plan",
+            "unit": "layout_zone_link",
+            "args": {
+                "layout_id": "$param.layout_id",
+                "zone": "$param.zone",
+                "shared_layout": "$param.shared_layout"
+            }
+        }
+    ],
+    "output": {
+        "value": {
+            "tool": "$steps.plan.tool",
+            "plan_id": "$steps.plan.plan_id",
+            "expires": "$steps.plan.expires",
+            "changes": "$steps.plan.changes",
+            "effects": "$steps.plan.effects",
+            "arguments": "$steps.plan.arguments"
+        },
+        "schema": {
+            "type": "object",
+            "required": [
+                "tool",
+                "plan_id",
+                "changes",
+                "effects",
+                "arguments"
+            ],
+            "properties": {
+                "tool": {
+                    "type": "string"
+                },
+                "plan_id": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "expires": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "changes": {
+                    "type": "array"
+                },
+                "effects": {
+                    "type": "array"
+                },
+                "arguments": {
+                    "type": "object"
+                }
+            }
+        }
+    },
+    "examples": [
+        {
+            "title": "Link the header zone",
+            "params": {
+                "layout_id": 27,
+                "zone": "header",
+                "shared_layout": "header_footer"
+            }
+        }
+    ],
+    "notes": "Plans the change only: the answer is a dry run (tron_plan) with its plan id. Read the changes and effects, then apply exactly those arguments with tron_apply { plan_id, tool, arguments }."
+}

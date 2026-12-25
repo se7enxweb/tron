@@ -1,0 +1,147 @@
+{
+    "name": "layout.block-add",
+    "title": "Plan a block on a draft",
+    "purpose": "Plans a block of a block type at the end of a zone of the layout's draft, with its view type; parameters are checked against the block type.",
+    "version": "0.0.0.1",
+    "author": "7x",
+    "license": "GPL-2.0-or-later",
+    "tags": [
+        "layouts",
+        "blocks",
+        "create"
+    ],
+    "use_case": "Filling a landing page",
+    "parameters": {
+        "layout_id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "The layout id (published or draft row).",
+            "examples": [
+                27
+            ],
+            "option": "--layout-id",
+            "short": "-l"
+        },
+        "zone": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+            "description": "A zone identifier of the layout (layout.zones lists them).",
+            "examples": [
+                "main"
+            ],
+            "option": "--zone",
+            "short": "-z"
+        },
+        "definition": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+            "description": "The block type (layout.block-definitions lists them).",
+            "examples": [
+                "title"
+            ],
+            "option": "--definition",
+            "short": "-d"
+        },
+        "view_type": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+            "description": "One of the block type's view types; left out: default, else its first.",
+            "examples": [
+                "default"
+            ],
+            "option": "--view-type"
+        },
+        "name": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "The block's name in the editor.",
+            "examples": [
+                "Hero title"
+            ],
+            "option": "--name",
+            "short": "-n"
+        }
+    },
+    "requires": {
+        "tron": "0.0.0.23",
+        "units": [
+            "layout_block_add"
+        ],
+        "programs": [
+            "layout"
+        ],
+        "wave": "B"
+    },
+    "steps": [
+        {
+            "id": "plan",
+            "unit": "layout_block_add",
+            "args": {
+                "layout_id": "$param.layout_id",
+                "zone": "$param.zone",
+                "definition": "$param.definition",
+                "view_type": "$param.view_type",
+                "name": "$param.name"
+            }
+        }
+    ],
+    "output": {
+        "value": {
+            "tool": "$steps.plan.tool",
+            "plan_id": "$steps.plan.plan_id",
+            "expires": "$steps.plan.expires",
+            "changes": "$steps.plan.changes",
+            "effects": "$steps.plan.effects",
+            "arguments": "$steps.plan.arguments"
+        },
+        "schema": {
+            "type": "object",
+            "required": [
+                "tool",
+                "plan_id",
+                "changes",
+                "effects",
+                "arguments"
+            ],
+            "properties": {
+                "tool": {
+                    "type": "string"
+                },
+                "plan_id": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "expires": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "changes": {
+                    "type": "array"
+                },
+                "effects": {
+                    "type": "array"
+                },
+                "arguments": {
+                    "type": "object"
+                }
+            }
+        }
+    },
+    "examples": [
+        {
+            "title": "A title block in main",
+            "params": {
+                "layout_id": 27,
+                "zone": "main",
+                "definition": "title",
+                "name": "Hero title"
+            }
+        }
+    ],
+    "notes": "Plans the change only: the answer is a dry run (tron_plan) with its plan id. Read the changes and effects, then apply exactly those arguments with tron_apply { plan_id, tool, arguments }."
+}

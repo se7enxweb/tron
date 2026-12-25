@@ -1,0 +1,100 @@
+{
+    "name": "layout.rule-switch-on",
+    "title": "Plan enabling a rule",
+    "purpose": "Plans switching a layout rule on, with the layout it then gives its pages; the layout must be published.",
+    "version": "0.0.0.1",
+    "author": "7x",
+    "license": "GPL-2.0-or-later",
+    "tags": [
+        "layouts",
+        "rules"
+    ],
+    "use_case": "Going live with a checked rule",
+    "parameters": {
+        "rule_id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "The rule (layout.rules lists them).",
+            "examples": [
+                3
+            ],
+            "option": "--rule-id",
+            "short": "-r"
+        }
+    },
+    "requires": {
+        "tron": "0.0.0.23",
+        "units": [
+            "layout_rule_enable"
+        ],
+        "programs": [
+            "layout"
+        ],
+        "wave": "B"
+    },
+    "steps": [
+        {
+            "id": "plan",
+            "unit": "layout_rule_enable",
+            "args": {
+                "rule_id": "$param.rule_id"
+            }
+        }
+    ],
+    "output": {
+        "value": {
+            "tool": "$steps.plan.tool",
+            "plan_id": "$steps.plan.plan_id",
+            "expires": "$steps.plan.expires",
+            "changes": "$steps.plan.changes",
+            "effects": "$steps.plan.effects",
+            "arguments": "$steps.plan.arguments"
+        },
+        "schema": {
+            "type": "object",
+            "required": [
+                "tool",
+                "plan_id",
+                "changes",
+                "effects",
+                "arguments"
+            ],
+            "properties": {
+                "tool": {
+                    "type": "string"
+                },
+                "plan_id": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "expires": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "changes": {
+                    "type": "array"
+                },
+                "effects": {
+                    "type": "array"
+                },
+                "arguments": {
+                    "type": "object"
+                }
+            }
+        }
+    },
+    "examples": [
+        {
+            "title": "Enable rule 3",
+            "params": {
+                "rule_id": 3
+            }
+        }
+    ],
+    "notes": "Plans the change only: the answer is a dry run (tron_plan) with its plan id. Read the changes and effects, then apply exactly those arguments with tron_apply { plan_id, tool, arguments }."
+}
