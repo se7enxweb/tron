@@ -312,6 +312,64 @@ final class tronLayoutEditArraySource implements tronLayoutEditSource, tronUnitL
 
     // ------------------------------------------------------------------ tronUnitLayoutSource: the read units
 
+    /** @var array identifier => setting (the resolver's fallback layouts) */
+    public $defaults = array();
+
+    public function defaultLayouts(): array
+    {
+        return $this->defaults;
+    }
+
+    public function blockData( array $blockIds ): array
+    {
+        $n = array( 'parameters' => 0, 'translations' => 0, 'collections' => 0, 'items' => 0 );
+        foreach ( $blockIds as $id )
+            if ( isset( $this->blocks[(int)$id] ) )
+            {
+                $b = $this->blocks[(int)$id];
+                $n['parameters'] += count( (array)$b['parameters'] );
+                $n['collections'] += (int)( $b['collections'] ?? 0 );
+                $n['items'] += (int)( $b['items'] ?? 0 );
+            }
+        return $n;
+    }
+
+    public function deleteLayout( int $layoutId ): void
+    {
+        $l = $this->layouts[$layoutId];
+        $this->clearContent( $layoutId );
+        unset( $this->layouts[$layoutId] );
+        foreach ( $this->rules as $id => $r )
+            if ( (int)$r['layout_id'] === $layoutId )
+                $this->rules[$id]['enabled'] = false;
+        foreach ( $this->zones as $id => $z )
+            if ( (int)$z['linked_layout_id'] === $layoutId )
+            {
+                $this->zones[$id]['linked_layout_id'] = 0;
+                $this->zones[$id]['linked_zone'] = '';
+            }
+        $this->log[] = "delete {$l['identifier']} $layoutId";
+    }
+
+    public function copyLayout( int $layoutId, string $identifier, string $name, bool $shared ): array
+    {
+        $p = $this->layouts[$layoutId];
+        $id = ++$this->next;
+        $this->layouts[$id] = array( 'id' => $id, 'identifier' => $identifier, 'name' => $name, 'shared' => $shared, 'status' => self::DRAFT, 'modified' => $this->now() ) + $p;
+        $this->copyContent( $layoutId, $id );
+        $this->log[] = "copy {$p['identifier']} to $identifier";
+        return $this->layouts[$id];
+    }
+
+    public function updateLayout( int $draftId, array $attributes ): void
+    {
+        foreach ( array( 'name', 'shared' ) as $f )
+            if ( array_key_exists( $f, $attributes ) )
+                $this->layouts[$draftId][$f] = $f === 'shared' ? (bool)$attributes[$f] : (string)$attributes[$f];
+        $this->touch( $draftId );
+        $this->log[] = "update layout $draftId";
+    }
+
     public function layouts(): array
     {
         $out = array();

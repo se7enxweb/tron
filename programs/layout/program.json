@@ -1,7 +1,7 @@
 {
     "name": "layout",
     "class": "tronUnitsLayoutProgram",
-    "version": "0.0.0.23",
+    "version": "0.0.0.24",
     "title": "Exponential Layouts units",
     "description": "Exponential Layouts: read units (layouts with zones and blocks, linked zones resolved, rules, which layout a page gets, the block types) and write units that build layouts the way the layout editor does: a new layout or a draft of a published one, zones linked to a shared layout, blocks added, changed, moved and removed on the draft, the draft published or discarded, rules added, changed, enabled, disabled and removed. Every write is a dry run first, then applied with its plan id.",
     "units": [
@@ -15,6 +15,10 @@
         { "id": "layout.draft_create", "tool": "layout_draft_create", "in": [ "layout-ref" ], "out": "layout-change", "write": true, "summary": "A draft of a published layout, a copy of its zones and blocks" },
         { "id": "layout.draft_publish", "tool": "layout_draft_publish", "in": [ "layout-ref" ], "out": "layout-change", "write": true, "summary": "The draft becomes the published layout" },
         { "id": "layout.draft_discard", "tool": "layout_draft_discard", "in": [ "layout-ref" ], "out": "layout-change", "write": true, "summary": "The draft is removed; a layout never published goes with it" },
+        { "id": "layout.delete", "tool": "layout_delete", "in": [ "layout-ref" ], "out": "layout-change", "write": true, "summary": "The layout removed for good, published and draft; refused while rules or other zones point to it unless the plan removes or unlinks them" },
+        { "id": "layout.copy", "tool": "layout_copy", "in": [ "layout-ref" ], "out": "layout-change", "write": true, "summary": "A published layout copied to a new draft with a new identifier and name" },
+        { "id": "layout.update", "tool": "layout_update", "in": [ "layout-ref" ], "out": "layout-change", "write": true, "summary": "The name of the layout's draft" },
+        { "id": "layout.shared_set", "tool": "layout_shared_set", "in": [ "layout-ref" ], "out": "layout-change", "write": true, "summary": "The draft marked shared or not shared; not shared refused while other zones link to it" },
         { "id": "zone.link", "tool": "layout_zone_link", "in": [ "layout-ref" ], "out": "layout-change", "write": true, "summary": "A zone of the draft shows the blocks of a shared layout's zone" },
         { "id": "zone.unlink", "tool": "layout_zone_unlink", "in": [ "layout-ref" ], "out": "layout-change", "write": true, "summary": "A linked zone of the draft shows its own blocks again" },
         { "id": "block.add", "tool": "layout_block_add", "in": [ "layout-ref" ], "out": "layout-change", "write": true, "summary": "A block added to a zone of the draft: block type, view type, parameters checked against the block type" },

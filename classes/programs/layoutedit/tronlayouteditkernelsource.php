@@ -373,6 +373,73 @@ final class tronLayoutEditKernelSource implements tronLayoutEditSource
 
     // ------------------------------------------------------------------ helpers
 
+    public function defaultLayouts(): array
+    {
+        $ini = eZINI::instance( 'explayouts.ini' );
+        $out = array();
+        foreach ( array( 'ResolverSettings', 'AdminLayoutSettings' ) as $group )
+        {
+            $v = $ini->hasVariable( $group, 'DefaultLayout' ) ? trim( (string)$ini->variable( $group, 'DefaultLayout' ) ) : '';
+            if ( $v !== '' )
+                $out[$v] = "explayouts.ini [$group] DefaultLayout";
+        }
+        return $out;
+    }
+
+    public function blockData( array $blockIds ): array
+    {
+        $n = array( 'parameters' => 0, 'translations' => 0, 'collections' => 0, 'items' => 0 );
+        $ids = implode( ',', array_map( 'intval', $blockIds ) );
+        if ( $ids === '' )
+            return $n;
+        $db = eZDB::instance();
+        $count = function ( string $sql ) use ( $db ) {
+            $r = $db->arrayQuery( $sql );
+            return (int)( $r[0]['n'] ?? 0 );
+        };
+        $n['parameters'] = $count( "SELECT COUNT(*) AS n FROM explayouts_block_parameter WHERE block_id IN ($ids)" );
+        if ( class_exists( 'expLayoutsBlockParameterTranslation' ) )
+            $n['translations'] = $count( "SELECT COUNT(*) AS n FROM explayouts_block_parameter_translation WHERE block_id IN ($ids)" );
+        $n['collections'] = $count( "SELECT COUNT(*) AS n FROM explayouts_collection WHERE block_id IN ($ids)" );
+        $n['items'] = $count( "SELECT COUNT(*) AS n FROM explayouts_collection_item i INNER JOIN explayouts_collection c ON c.id = i.collection_id WHERE c.block_id IN ($ids)" );
+        return $n;
+    }
+
+    public function deleteLayout( int $layoutId ): void
+    {
+        // the installation's own delete: zones, blocks, parameters, collections, links to it cleared, its rules
+        // disabled, the resolver cache and the template block caches cleared, the publish hooks told
+        if ( !( new expLayoutsCoreLayoutService() )->delete( $layoutId ) )
+            throw new tronToolError( "Layout $layoutId could not be deleted" );
+    }
+
+    public function copyLayout( int $layoutId, string $identifier, string $name, bool $shared ): array
+    {
+        $c = self::atomically( function () use ( $layoutId, $identifier, $name, $shared ) {
+            $service = new expLayoutsCoreLayoutService();
+            $copy = $service->copy( $layoutId );
+            if ( !$copy instanceof expLayoutsLayout )
+                return null;
+            // copy() names the copy <identifier>_<time> and "<name> (copy)": the caller's identifier and name instead
+            return $service->update( (int)$copy->attribute( 'id' ), array( 'identifier' => $identifier, 'name' => $name, 'shared' => $shared, 'status' => self::DRAFT ) );
+        } );
+        if ( !$c instanceof expLayoutsLayout || (string)$c->attribute( 'identifier' ) !== $identifier )
+            throw new tronToolError( "Layout $layoutId could not be copied" );
+        return self::layoutRow( $c );
+    }
+
+    public function updateLayout( int $draftId, array $attributes ): void
+    {
+        $d = expLayoutsLayout::fetch( $draftId );
+        if ( !$d instanceof expLayoutsLayout || (int)$d->attribute( 'status' ) !== self::DRAFT )
+            throw new tronToolError( "Layout $draftId is not a draft" );
+        $set = array();
+        foreach ( array( 'name', 'shared' ) as $f )
+            if ( array_key_exists( $f, $attributes ) )
+                $set[$f] = $attributes[$f];
+        ( new expLayoutsCoreLayoutService() )->update( $draftId, $set );
+    }
+
     private static function atomically( callable $work )
     {
         $db = eZDB::instance();

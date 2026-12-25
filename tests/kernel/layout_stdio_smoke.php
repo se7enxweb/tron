@@ -77,13 +77,13 @@ do
     $cursor = $r['result']['nextCursor'] ?? null;
 }
 while ( $cursor );
-$writes = array( 'layout_create', 'layout_draft_create', 'layout_draft_publish', 'layout_draft_discard', 'layout_zone_link', 'layout_zone_unlink',
+$writes = array( 'layout_create', 'layout_draft_create', 'layout_draft_publish', 'layout_draft_discard', 'layout_delete', 'layout_copy', 'layout_update', 'layout_shared_set', 'layout_zone_link', 'layout_zone_unlink',
                  'layout_block_add', 'layout_block_update', 'layout_block_move', 'layout_block_remove', 'layout_rule_add', 'layout_rule_update',
                  'layout_rule_enable', 'layout_rule_disable', 'layout_rule_remove' );
 $missing = array_diff( $writes, array_keys( $tools ) );
-$check( !$missing, 'tools/list: ' . count( $tools ) . ' tools, the 15 layout write units among them' . ( $missing ? ' (missing ' . implode( ', ', $missing ) . ')' : '' ) );
+$check( !$missing, 'tools/list: ' . count( $tools ) . ' tools, the 19 layout write units among them' . ( $missing ? ' (missing ' . implode( ', ', $missing ) . ')' : '' ) );
 $schemas = count( array_filter( $writes, function ( $n ) use ( $tools ) { return isset( $tools[$n]['outputSchema'] ); } ) );
-$check( $schemas === 15, "$schemas of 15 list an outputSchema" );
+$check( $schemas === count( $writes ), "$schemas of " . count( $writes ) . " list an outputSchema" );
 
 $ident = 'tron_stdio_' . gmdate( 'Ymd_His' );
 $planApply = function ( string $tool, array $a ) use ( $call ) {

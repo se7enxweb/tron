@@ -8,7 +8,8 @@
 /**
  * The write units of the program "layout" (wave B, doc/programs/layout.md), with the layout editor's semantics:
  *
- *   layouts  layout_create, layout_draft_create, layout_draft_publish, layout_draft_discard
+ *   layouts  layout_create, layout_draft_create, layout_draft_publish, layout_draft_discard, layout_delete (published
+ *            and draft, for good), layout_copy, layout_update (the name), layout_shared_set
  *   zones    layout_zone_link, layout_zone_unlink (on the draft)
  *   blocks   layout_block_add, layout_block_update, layout_block_move, layout_block_remove (on the draft)
  *   rules    layout_rule_add, layout_rule_update, layout_rule_enable, layout_rule_disable, layout_rule_remove
@@ -29,7 +30,8 @@
 final class tronLayoutEditTools
 {
     const EDIT = array( 'explayouts', 'edit' );
-    const TOOLS = array( 'layout_create', 'layout_draft_create', 'layout_draft_publish', 'layout_draft_discard', 'layout_zone_link', 'layout_zone_unlink',
+    const TOOLS = array( 'layout_create', 'layout_draft_create', 'layout_draft_publish', 'layout_draft_discard',
+                         'layout_delete', 'layout_copy', 'layout_update', 'layout_shared_set', 'layout_zone_link', 'layout_zone_unlink',
                          'layout_block_add', 'layout_block_update', 'layout_block_move', 'layout_block_remove',
                          'layout_rule_add', 'layout_rule_update', 'layout_rule_enable', 'layout_rule_disable', 'layout_rule_remove' );
     /** The longest parameter value stored (bytes) */
@@ -211,6 +213,177 @@ final class tronLayoutEditTools
                 if ( $l['published'] )
                     $out['layout'] = self::shape( $s, $s->layoutById( (int)$l['published']['id'] ) );
                 return $out;
+            },
+        ) );
+
+        $define( 'layout.delete', array(
+            'title' => 'Delete a layout', 'destructive' => true,
+            'description' => 'Removes a layout for good: its published row and its draft, with their zones, blocks, block parameters, translations and collections, through the installation\'s own layout delete (the resolver cache is cleared). Refused while rules point to it (with_rules=true removes them in the same plan), while zones of other layouts link to it (unlink_zones=true unlinks them in the same plan), and for a layout the resolver falls back to (DefaultLayout).',
+            'inputSchema' => array( 'type' => 'object', 'additionalProperties' => false, 'properties' => $layoutProps + array(
+                'with_rules' => array( 'type' => 'boolean', 'default' => false, 'description' => 'Remove the rules that point to the layout, in the same plan.' ),
+                'unlink_zones' => array( 'type' => 'boolean', 'default' => false, 'description' => 'Unlink the zones of other layouts that link to it (they show their own blocks again), in the same plan.' ),
+            ) ),
+            'plan' => function ( tronLayoutEditSource $s, array $a, tronCallContext $ctx ) {
+                $l = self::layout( $s, $a );
+                $defaults = $s->defaultLayouts();
+                if ( isset( $defaults[$l['identifier']] ) )
+                    throw new tronToolError( "The layout '{$l['identifier']}' is the layout the resolver falls back to ({$defaults[$l['identifier']]}); name another layout there first" );
+                $rows = array_values( array_filter( array( $l['draft'], $l['published'] ) ) );
+                $ids = array_map( function ( $r ) { return (int)$r['id']; }, $rows );
+                $rules = array();
+                foreach ( $s->rules() as $r )
+                    if ( in_array( (int)$r['layout_id'], $ids, true ) )
+                        $rules[] = $r;
+                if ( $rules && !$a['with_rules'] )
+                    throw new tronToolError( "The layout '{$l['identifier']}' is given to pages by the rule(s) " . implode( ', ', array_column( $rules, 'id' ) )
+                                             . ': give them another layout (layout_rule_update), remove them, or delete with with_rules=true to remove them in the same plan',
+                                             array( 'rules' => array_map( 'intval', array_column( $rules, 'id' ) ) ) );
+                $linking = array();
+                foreach ( $ids as $id )
+                    foreach ( $s->linkingZones( $id ) as $z )
+                        if ( (string)$z['identifier'] !== $l['identifier'] )
+                            $linking[] = $z;
+                if ( $linking && !$a['unlink_zones'] )
+                    throw new tronToolError( "The shared layout '{$l['identifier']}' is linked from " . count( $linking ) . ' zone(s) of other layouts ('
+                                             . implode( ', ', array_map( function ( $z ) { return $z['identifier'] . '/' . $z['zone']; }, array_slice( $linking, 0, 20 ) ) )
+                                             . '): unlink them first (layout_zone_unlink on their drafts), or delete with unlink_zones=true to unlink them in the same plan',
+                                             array( 'linked_from' => $linking ) );
+                $changes = array();
+                $state = array();
+                $enabled = array();
+                foreach ( $rules as $r )
+                {
+                    $changes[] = array( 'kind' => 'rule', 'op' => 'remove', 'target' => 'rule ' . $r['id'], 'layout_id' => (int)$r['layout_id'], 'enabled' => $r['enabled'],
+                                        'targets' => self::plainPairs( $r['targets'] ) );
+                    if ( $r['enabled'] )
+                        $enabled[] = (int)$r['id'];
+                }
+                foreach ( $linking as $z )
+                    $changes[] = array( 'kind' => 'zone', 'op' => 'unlink', 'target' => "layout {$z['identifier']}", 'layout_id' => (int)$z['layout_id'], 'zone' => (string)$z['zone'] );
+                foreach ( $rows as $row )
+                {
+                    $snap = self::snapshot( $s, $row );
+                    $blockIds = array();
+                    foreach ( $snap['zones'] as $z )
+                        foreach ( $z['blocks'] as $b )
+                            $blockIds[] = (int)$b['id'];
+                    $changes[] = array( 'kind' => 'layout', 'op' => 'delete', 'target' => "layout {$l['identifier']}", 'layout_id' => (int)$row['id'],
+                                        'status' => $row['status'] === tronLayoutEditSource::PUBLISHED ? 'published' : 'draft',
+                                        'zones' => $snap['counts']['zones'], 'blocks' => $snap['counts']['blocks'] ) + $s->blockData( $blockIds );
+                    $state[] = $snap['hash'];
+                }
+                $effects = array( 'the layout ' . $l['identifier'] . ' is removed for good (' . implode( ' and ', array_map( function ( $r ) { return ( $r['status'] === tronLayoutEditSource::PUBLISHED ? 'published' : 'draft' ) . ' ' . $r['id']; }, $rows ) )
+                                  . '); the resolver cache and the template block caches are cleared' );
+                if ( $enabled )
+                    $effects[] = 'the pages of the enabled rule(s) ' . implode( ', ', $enabled ) . ' get the next matching rule\'s layout, or the default layout';
+                if ( $linking )
+                    $effects[] = count( $linking ) . ' zone(s) of other layouts are unlinked and show their own blocks again';
+                return array( 'changes' => $changes, 'state' => array( 'rows' => $state, 'rules' => array_map( function ( $r ) { return self::ruleHash( $r ); }, $rules ), 'linking' => $linking ), 'effects' => $effects );
+            },
+            'run' => function ( tronLayoutEditSource $s, array $a, tronCallContext $ctx, array $p ) {
+                $l = self::layout( $s, $a );
+                foreach ( $p['changes'] as $c )
+                    if ( $c['kind'] === 'rule' )
+                        $s->removeRule( (int)substr( $c['target'], 5 ) );
+                foreach ( $p['changes'] as $c )
+                    if ( $c['kind'] === 'zone' )
+                        foreach ( $s->zones( (int)$c['layout_id'] ) as $z )
+                            if ( (string)$z['identifier'] === (string)$c['zone'] && self::link( $z ) !== null )
+                                $s->unlinkZone( (int)$z['id'] );
+                foreach ( array( $l['draft'], $l['published'] ) as $row )
+                    if ( $row )
+                        $s->deleteLayout( (int)$row['id'] );
+                return array( 'op' => 'delete', 'layout_id' => (int)( $l['published']['id'] ?? $l['draft']['id'] ), 'identifier' => $l['identifier'], 'status' => 'deleted',
+                              'changes' => $p['changes'] );
+            },
+        ) );
+
+        $define( 'layout.copy', array(
+            'title' => 'Copy a layout', 'destructive' => false,
+            'description' => 'Copies a published layout to a new layout, as a draft with a new identifier and name: its zones, zone links, blocks, parameters and collections. Change the draft with the zone and block units and publish it with layout_draft_publish. Rules are not copied.',
+            'inputSchema' => array( 'type' => 'object', 'additionalProperties' => false, 'required' => array( 'new_identifier', 'name' ), 'properties' => $layoutProps + array(
+                'new_identifier' => array( 'type' => 'string', 'pattern' => '^[a-z0-9][a-z0-9_]{0,99}$', 'description' => 'The copy\'s identifier: a-z, 0-9 and _.' ),
+                'name' => array( 'type' => 'string', 'minLength' => 1, 'maxLength' => 255 ),
+                'shared' => array( 'type' => 'boolean', 'default' => false, 'description' => 'Whether the copy is a shared layout (default: not shared, also for a copy of a shared layout).' ),
+            ) ),
+            'plan' => function ( tronLayoutEditSource $s, array $a, tronCallContext $ctx ) {
+                $l = self::layout( $s, $a );
+                if ( !$l['published'] )
+                    throw new tronToolError( "The layout '{$l['identifier']}' has no published version to copy; publish it first, or copy another layout" );
+                $new = (string)$a['new_identifier'];
+                foreach ( array( tronLayoutEditSource::PUBLISHED, tronLayoutEditSource::DRAFT ) as $st )
+                    if ( $s->layoutByIdentifier( $new, $st ) )
+                        throw new tronToolError( "There is a layout '$new' already" );
+                $snap = self::snapshot( $s, $l['published'] );
+                $linked = array();
+                foreach ( $snap['zones'] as $z )
+                    if ( ( $k = self::link( $z ) ) !== null )
+                    {
+                        $t = $s->layoutById( $k['layout_id'] );
+                        $linked[] = $z['identifier'] . ' -> ' . ( $t ? $t['identifier'] : $k['layout_id'] ) . '/' . $k['zone'];
+                    }
+                $changes = array( array( 'kind' => 'layout', 'op' => 'copy', 'target' => "layout $new", 'from_layout_id' => (int)$l['published']['id'], 'from' => $l['identifier'],
+                                         'status' => 'draft', 'name' => (string)$a['name'], 'shared' => (bool)$a['shared'],
+                                         'zones' => $snap['counts']['zones'], 'blocks' => $snap['counts']['blocks'], 'linked_zones' => $linked ) );
+                return array( 'changes' => $changes, 'state' => array( 'source' => $snap['hash'], 'exists' => false ),
+                              'effects' => array( "a new layout draft $new with the zones, links and blocks of {$l['identifier']}; no page shows it until it is published and a rule gives it to pages; rules are not copied" ) );
+            },
+            'run' => function ( tronLayoutEditSource $s, array $a, tronCallContext $ctx, array $p ) {
+                $l = self::layout( $s, $a );
+                $row = $s->copyLayout( (int)$l['published']['id'], (string)$a['new_identifier'], (string)$a['name'], (bool)$a['shared'] );
+                return self::layoutOut( $s, 'copy', $row, $p['changes'] );
+            },
+        ) );
+
+        $define( 'layout.update', array(
+            'title' => 'Rename a layout', 'destructive' => false,
+            'description' => 'Changes the name of the layout\'s draft (the name editors see). The published layout takes it when the draft is published. The identifier never changes: rules and DefaultLayout settings name it.',
+            'inputSchema' => array( 'type' => 'object', 'additionalProperties' => false, 'required' => array( 'name' ), 'properties' => $layoutProps + array(
+                'name' => array( 'type' => 'string', 'minLength' => 1, 'maxLength' => 255 ),
+            ) ),
+            'plan' => function ( tronLayoutEditSource $s, array $a, tronCallContext $ctx ) {
+                $l = self::draftLayout( $s, $a );
+                $name = (string)$a['name'];
+                if ( (string)$l['draft']['name'] === $name )
+                    throw new tronToolError( "Nothing to change: the draft of '{$l['identifier']}' is named '$name' already" );
+                return array( 'changes' => array( array( 'kind' => 'layout', 'op' => 'update', 'target' => "layout {$l['identifier']}", 'layout_id' => (int)$l['draft']['id'],
+                                                         'field' => 'name', 'from' => (string)$l['draft']['name'], 'to' => $name ) ),
+                              'state' => array( 'draft' => self::snapshot( $s, $l['draft'] )['hash'] ),
+                              'effects' => array( 'the draft is renamed; the published layout takes the name when the draft is published' ) );
+            },
+            'run' => function ( tronLayoutEditSource $s, array $a, tronCallContext $ctx, array $p ) {
+                $l = self::draftLayout( $s, $a );
+                $s->updateLayout( (int)$l['draft']['id'], array( 'name' => (string)$a['name'] ) );
+                return self::layoutOut( $s, 'update', $s->layoutById( (int)$l['draft']['id'] ), $p['changes'] );
+            },
+        ) );
+
+        $define( 'layout.shared_set', array(
+            'title' => 'Mark a layout shared or not shared', 'destructive' => false,
+            'description' => 'Marks the layout\'s draft as a shared layout (its zones can be linked into other layouts: a header, a footer) or not shared. The published layout takes it when the draft is published. Not shared is refused while zones of other layouts link to the layout.',
+            'inputSchema' => array( 'type' => 'object', 'additionalProperties' => false, 'required' => array( 'shared' ), 'properties' => $layoutProps + array(
+                'shared' => array( 'type' => 'boolean' ),
+            ) ),
+            'plan' => function ( tronLayoutEditSource $s, array $a, tronCallContext $ctx ) {
+                $l = self::draftLayout( $s, $a );
+                $shared = (bool)$a['shared'];
+                if ( (bool)$l['draft']['shared'] === $shared )
+                    throw new tronToolError( "Nothing to change: the draft of '{$l['identifier']}' is " . ( $shared ? 'shared' : 'not shared' ) . ' already' );
+                $linking = $l['published'] ? $s->linkingZones( (int)$l['published']['id'] ) : array();
+                if ( !$shared && $linking )
+                    throw new tronToolError( "The layout '{$l['identifier']}' is linked from " . count( $linking ) . ' zone(s) of other layouts ('
+                                             . implode( ', ', array_map( function ( $z ) { return $z['identifier'] . '/' . $z['zone']; }, array_slice( $linking, 0, 20 ) ) )
+                                             . '): unlink them first (layout_zone_unlink on their drafts)', array( 'linked_from' => $linking ) );
+                return array( 'changes' => array( array( 'kind' => 'layout', 'op' => 'update', 'target' => "layout {$l['identifier']}", 'layout_id' => (int)$l['draft']['id'],
+                                                         'field' => 'shared', 'from' => !$shared, 'to' => $shared ) ),
+                              'state' => array( 'draft' => self::snapshot( $s, $l['draft'] )['hash'], 'linking' => $linking ),
+                              'effects' => array( $shared ? 'once published, other layouts can link their zones to this layout\'s zones (layout_zone_link)'
+                                                          : 'once published, the layout is no longer offered for zone links' ) );
+            },
+            'run' => function ( tronLayoutEditSource $s, array $a, tronCallContext $ctx, array $p ) {
+                $l = self::draftLayout( $s, $a );
+                $s->updateLayout( (int)$l['draft']['id'], array( 'shared' => (bool)$a['shared'] ) );
+                return self::layoutOut( $s, 'shared_set', $s->layoutById( (int)$l['draft']['id'] ), $p['changes'] );
             },
         ) );
 

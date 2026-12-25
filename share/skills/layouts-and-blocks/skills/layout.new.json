@@ -43,7 +43,7 @@
         }
     },
     "requires": {
-        "tron": "0.0.0.23",
+        "tron": "0.0.0.24",
         "units": [
             "layout_create"
         ],
@@ -113,7 +113,7 @@
         {
             "title": "A landing page on layout_2",
             "params": {
-                "identifier": "spring_sale",
+                "identifier": "spring_sale_landing",
                 "name": "Spring sale",
                 "layout_type": "layout_2"
             }

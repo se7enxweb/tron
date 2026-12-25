@@ -1,7 +1,7 @@
 {
     "name": "user",
     "class": "tronUserProgram",
-    "version": "0.0.0.23",
+    "version": "0.0.0.24",
     "requires": "0.0.0.9",
     "title": "User accounts",
     "description": "Read-only views of the user tree as the calling user may read it: user groups, the users of a group, one account by id or login (login, name, masked e-mail, enabled, groups; never a password hash)."

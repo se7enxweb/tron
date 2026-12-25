@@ -23,8 +23,8 @@ agent first sees the exact change and a person can approve it:
 - nodes: create, update attributes, move, hide or reveal, add a location; never remove in this wave;
 - classes: add an attribute, change an attribute's settings, create a class from a class value (as class.describe
   gives it);
-- layouts (done in 0.0.0.23, [programs/layout.md](programs/layout.md)): create a layout or a draft, discard or
-  publish a draft, link and unlink a zone, add, update, move and remove a block, add, update, enable, disable and
+- layouts (done in 0.0.0.23 and 0.0.0.24, [programs/layout.md](programs/layout.md)): create, copy, rename, share and
+  delete a layout, create, discard or publish a draft, link and unlink a zone, add, update, move and remove a block, add, update, enable, disable and
   remove a rule;
 - roles: assign or unassign a role with a limitation.
 

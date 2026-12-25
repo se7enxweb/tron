@@ -26,7 +26,11 @@ tools).
 | `layout_create` | layout.create | a new layout of a layout type (explayouts.ini `[LayoutType_*]`) as a draft, with the zones of its type and no blocks |
 | `layout_draft_create` | layout.draft_create | a draft of a published layout (blocks, parameters and links copied), or the draft it already has |
 | `layout_draft_publish` | layout.draft_publish | publishes the draft: it replaces the published layout and keeps its id; a layout never published becomes published |
-| `layout_draft_discard` | layout.draft_discard | *destructive*: removes the draft; a layout never published goes with it (its rules are switched off) |
+| `layout_draft_discard` | layout.draft_discard | *destructive*: removes the draft and keeps the published layout; a layout never published goes with it (its rules are switched off) |
+| `layout_delete` | layout.delete | *destructive*: removes the layout for good, published row and draft, with zones, blocks, parameters, translations and collections; refused while rules or other layouts' zones point to it, unless the plan removes (`with_rules`) or unlinks (`unlink_zones`) them; refused for the resolver's fallback layout |
+| `layout_copy` | layout.copy | a published layout copied to a new draft with a new identifier and name (zones, links, blocks, parameters, collections; not its rules) |
+| `layout_update` | layout.update | the name of the draft (the identifier never changes) |
+| `layout_shared_set` | layout.shared_set | marks the draft shared or not shared; not shared is refused while zones of other layouts link to it |
 | `layout_zone_link` | zone.link | a zone of the draft shows the blocks of a zone of a published shared layout (header, footer) |
 | `layout_zone_unlink` | zone.unlink | the zone shows its own blocks again |
 | `layout_block_add` | block.add | a block of a block type at the top level of a zone, with view type, item view type and parameters |
@@ -126,22 +130,50 @@ tron_plan { "tool": "layout_rule_enable", "arguments": { "rule_id": 12 } }
 layout_rule_resolve { "path": "Spring-Sale" }                         -> spring_sale through rule 12
 ```
 
+**Start from a copy.** `layout_copy { "layout_id": 41, "new_identifier": "summer_sale", "name": "Summer sale" }`
+makes a draft with the zones, links and blocks of the published layout; rename it with `layout_update`, change it,
+publish it and give it its own rule.
+
 **Change it later.** `layout_draft_create { "layout_id": 41 }` makes a draft of the published layout (with its blocks
 and links); change the draft, then publish it, or throw it away with `layout_draft_discard`. The published layout
 keeps its id, so the rules keep pointing to it.
 
+## Deleting a layout
+
+`layout_delete` removes both rows of a layout (published and draft) with the installation's own layout delete, which
+also clears the resolver cache and the template block caches. Its dry run lists everything that goes: per row the
+zones, blocks, block parameters, parameter translations, collections and collection items, and every rule and link
+that holds the layout. What holds it is refused unless the plan says what happens to it:
+
+```
+tron_plan { "tool": "layout_delete", "arguments": { "layout_id": 41 } }
+  -> error: The layout 'spring_sale' is given to pages by the rule(s) 12: give them another layout (layout_rule_update),
+     remove them, or delete with with_rules=true to remove them in the same plan
+tron_plan { "tool": "layout_delete", "arguments": { "layout_id": 41, "with_rules": true } }
+  -> { "changes": [ { "kind": "rule", "op": "remove", "target": "rule 12", ... },
+                    { "kind": "layout", "op": "delete", "layout_id": 41, "status": "published", "zones": 3, "blocks": 2,
+                      "parameters": 5, "translations": 0, "collections": 1, "items": 3 } ],
+       "effects": [ "the layout spring_sale is removed for good (published 41); ...", "the pages of the enabled rule(s) 12 get the next matching rule's layout, or the default layout" ] }
+```
+
+- A shared layout that zones of other layouts link to is refused with the list of those zones; `unlink_zones=true`
+  unlinks them in the same plan (they show their own blocks again).
+- The layout named by explayouts.ini `[ResolverSettings] DefaultLayout` or `[AdminLayoutSettings] DefaultLayout` is
+  refused: name another one there first.
+- To throw away only the draft and keep the published layout, use `layout_draft_discard`.
+
 ## Skills that plan
 
 The pack `layouts-and-blocks` ([../skill-packs/layouts-and-blocks.md](../skill-packs/layouts-and-blocks.md)) has
-wave B skills for these steps (`layout.new`, `layout.draft-start`, `layout.zone-link`, `layout.block-add`,
-`layout.publish`, `layout.rule-for-path`, `layout.rule-switch-on`). A wave B skill runs its last step, a write unit,
+wave B skills for these steps (`layout.new`, `layout.copy`, `layout.draft-start`, `layout.zone-link`,
+`layout.block-add`, `layout.publish`, `layout.rule-for-path`, `layout.rule-switch-on`, `layout.delete`). A wave B skill runs its last step, a write unit,
 as a dry run only: it answers the plan with `tool` and `arguments`, and the caller applies it with `tron_apply`. A
 skill never writes by itself.
 
 ## How it is done
 
 The installation's own Exponential Layouts classes: `expLayoutsCoreLayoutService` (create with the type's zones,
-createDraft, publish of a draft only, discard), `expLayoutsCoreZoneService` (link to a shared layout's zone, the link
+createDraft, publish of a draft only, discard, copy, update, delete), `expLayoutsCoreZoneService` (link to a shared layout's zone, the link
 cleared), `expLayoutsCoreBlockService` (create, delete with collections), `expLayoutsBlockParameter`,
 `expLayoutsCoreRuleService` (create, update, targets, conditions, enable, disable, delete; each clears the resolver
 cache). The block types come from the block handler factory with their handler parameters. Changes of more than one
@@ -156,10 +188,12 @@ once; the units here are the small steps.
 - `tests/unit/LayoutEditTest.php`: a landing page from create to rule through plans (each dry run changes nothing,
   every apply bound to its plan), a draft of a published layout and its discard, a layout never published leaving with
   its draft, shared layouts and linked zones, every check (block types, view types, parameters, rule types), the
-  policies per role, the wave B skills (plan only, the caller applies) and the units left out without Exponential
+  policies per role, delete (rules and links refused or handled in the plan, the fallback layout refused), copy,
+  rename and shared, the wave B skills (plan only, the caller applies) and the units left out without Exponential
   Layouts.
 - `tests/kernel/layout_edit_live.php`: the same chain on a real installation as a throwaway administrator (create,
-  link, block, publish, rule, resolve), then removes what it made.
+  link, block, publish, rule, resolve, share, copy, rename, link the copy, delete refused for the rule and the link,
+  delete with both handled, delete the copy), every layout table back to its row count at the start.
 
 ---
 

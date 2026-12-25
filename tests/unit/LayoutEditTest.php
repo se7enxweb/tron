@@ -288,7 +288,7 @@ final class TronLayoutEditTest extends TronTestCase
     {
         $w = TronLayoutWorld::build();
         $pack = tronSkillPack::read( dirname( __DIR__, 2 ) . '/share/skills/layouts-and-blocks' );
-        $plans = array( 'layout.new', 'layout.draft-start', 'layout.block-add', 'layout.zone-link', 'layout.publish', 'layout.rule-for-path', 'layout.rule-switch-on' );
+        $plans = array( 'layout.new', 'layout.draft-start', 'layout.block-add', 'layout.zone-link', 'layout.publish', 'layout.rule-for-path', 'layout.rule-switch-on', 'layout.delete', 'layout.copy' );
         foreach ( $plans as $n )
         {
             $this->assertTrue( isset( $pack->skills[$n] ), "$n ships" );
@@ -353,6 +353,77 @@ final class TronLayoutEditTest extends TronTestCase
         {
             $this->assertContains( 'only the last step of a wave B skill may', $e->getMessage() );
         }
+    }
+
+    public function testDeleteCopyRenameAndShared(): void
+    {
+        $w = TronLayoutWorld::build();
+        $L = $w['layouts'];
+
+        // copy the published landing page to a new draft: zones, links and blocks, no rules
+        $c = $this->apply( $w, 'layout_copy', array( 'identifier' => 'fit_healthy', 'new_identifier' => 'fit_winter', 'name' => 'Fit in winter' ) );
+        $this->assertSame( array( 'copy', 'draft', 'fit_winter' ), array( $c['op'], $c['status'], $c['identifier'] ) );
+        $this->assertSame( 'Fit in winter', $c['layout']['name'] );
+        $this->assertFalse( $c['layout']['shared'] );
+        $this->assertSame( array( 'layout_id' => 2, 'zone' => 'header' ), $c['layout']['zones'][0]['linked'], 'links are copied' );
+        $this->assertSame( 2, count( $c['layout']['zones'][1]['blocks'] ) );
+        $copyId = $c['layout_id'];
+        $this->assertContains( "There is a layout 'fit_winter' already", $this->refused( $w, 'layout_copy', array( 'layout_id' => 27, 'new_identifier' => 'fit_winter', 'name' => 'x' ) ) );
+        $this->assertContains( 'no published version to copy', $this->refused( $w, 'layout_copy', array( 'layout_id' => $copyId, 'new_identifier' => 'other', 'name' => 'x' ) ) );
+
+        // rename the draft; the same name again is nothing to change
+        $r = $this->apply( $w, 'layout_update', array( 'layout_id' => $copyId, 'name' => 'Winter' ) );
+        $this->assertSame( array( 'name', 'Fit in winter', 'Winter' ), array( $r['changes'][0]['field'], $r['changes'][0]['from'], $r['changes'][0]['to'] ) );
+        $this->assertContains( 'Nothing to change', $this->refused( $w, 'layout_update', array( 'layout_id' => $copyId, 'name' => 'Winter' ) ) );
+        $this->assertContains( 'has no draft', $this->refused( $w, 'layout_update', array( 'layout_id' => 27, 'name' => 'x' ) ) );
+
+        // shared: set on a draft; unsharing a layout others link to is refused
+        $sh = $this->apply( $w, 'layout_shared_set', array( 'layout_id' => $copyId, 'shared' => true ) );
+        $this->assertTrue( $sh['layout']['shared'] );
+        $this->apply( $w, 'layout_draft_create', array( 'layout_id' => 2 ) );
+        $e = $this->refused( $w, 'layout_shared_set', array( 'identifier' => 'header_footer', 'shared' => false ) );
+        $this->assertContains( 'linked from 4 zone(s) of other layouts (fit_healthy/header, fit_healthy/footer, fit_winter/header, fit_winter/footer)', $e );
+        $this->apply( $w, 'layout_draft_discard', array( 'identifier' => 'header_footer' ) );
+
+        // delete: a rule points to fit_healthy -> refused, with_rules removes it in the same plan
+        $e = $this->refused( $w, 'layout_delete', array( 'layout_id' => 27 ) );
+        $this->assertContains( 'is given to pages by the rule(s) 9', $e );
+        $before = $L->zones;
+        $p = TronLayoutWorld::call( $w, self::D, 'tron_plan', array( 'tool' => 'layout_delete', 'arguments' => array( 'layout_id' => 27, 'with_rules' => true ) ) );
+        $this->assertFalse( $p['error'], $p['text'] );
+        $this->assertSame( array( 'rule:remove', 'layout:delete' ), array_map( function ( $c ) { return $c['kind'] . ':' . $c['op']; }, $p['body']['changes'] ) );
+        $this->assertSame( array( 3, 2, 4 ), array( $p['body']['changes'][1]['zones'], $p['body']['changes'][1]['blocks'], $p['body']['changes'][1]['parameters'] ) );
+        $this->assertSame( $before, $L->zones, 'the dry run changes nothing' );
+        $d = $this->apply( $w, 'layout_delete', array( 'layout_id' => 27, 'with_rules' => true ) );
+        $this->assertSame( array( 'delete', 'deleted' ), array( $d['op'], $d['status'] ) );
+        $this->assertSame( null, $L->layoutByIdentifier( 'fit_healthy', tronLayoutEditSource::PUBLISHED ) );
+        $this->assertSame( null, $L->rule( 9 ), 'the rule is removed' );
+        foreach ( array( 30, 31, 32 ) as $z )
+            $this->assertFalse( isset( $L->zones[$z] ), "zone $z goes" );
+        $this->assertFalse( isset( $L->blocks[300] ) || isset( $L->blocks[301] ), 'its blocks go' );
+
+        // the shared header_footer: rule 3 and the copy's linked zones; both refused, then both handled in one plan
+        $e = $this->refused( $w, 'layout_delete', array( 'identifier' => 'header_footer', 'with_rules' => true ) );
+        $this->assertContains( "The shared layout 'header_footer' is linked from 2 zone(s) of other layouts (fit_winter/header, fit_winter/footer)", $e );
+        $d = $this->apply( $w, 'layout_delete', array( 'identifier' => 'header_footer', 'with_rules' => true, 'unlink_zones' => true ) );
+        $this->assertSame( array( 'rule:remove', 'zone:unlink', 'zone:unlink', 'layout:delete' ), array_map( function ( $c ) { return $c['kind'] . ':' . $c['op']; }, $d['changes'] ) );
+        foreach ( $L->zones( $copyId ) as $z )
+            $this->assertSame( 0, (int)$z['linked_layout_id'], 'the copy\'s zones show their own blocks again' );
+
+        // a layout with a draft goes with both rows; the fallback layout is refused
+        $this->apply( $w, 'layout_draft_create', array( 'identifier' => 'prefooter' ) );
+        $L->defaults = array( 'prefooter' => 'explayouts.ini [ResolverSettings] DefaultLayout' );
+        $this->assertContains( 'the layout the resolver falls back to (explayouts.ini [ResolverSettings] DefaultLayout)', $this->refused( $w, 'layout_delete', array( 'identifier' => 'prefooter' ) ) );
+        $L->defaults = array();
+        $d = $this->apply( $w, 'layout_delete', array( 'identifier' => 'prefooter' ) );
+        $this->assertSame( array( 'draft', 'published' ), array_column( array_slice( $d['changes'], 0 ), 'status' ) );
+        $this->assertSame( null, $L->layoutByIdentifier( 'prefooter', tronLayoutEditSource::DRAFT ) );
+
+        // policies: a viewer may plan none of them; called directly, refused
+        $this->assertContains( 'Permission denied', $this->refused( $w, 'layout_delete', array( 'layout_id' => $copyId ), TronFixture::VIEWER ) );
+        $direct = TronLayoutWorld::call( $w, self::D, 'layout_delete', array( 'layout_id' => $copyId ) );
+        $this->assertContains( 'runs only as a planned change', $direct['text'] );
+        $this->assertTrue( $L->layoutById( $copyId ) !== null );
     }
 
     public function testWithoutASourceTheWriteUnitsAreLeftOut(): void
