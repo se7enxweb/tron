@@ -25,6 +25,7 @@ final class TronSystemFixture
             'ini.list' => array( 'id' => 'ini.list', 'tool' => 'ini_list', 'program' => 'ini' ),
             'ini.resolve' => array( 'id' => 'ini.resolve', 'tool' => 'ini_resolve', 'program' => 'ini' ),
             'node.read' => array( 'id' => 'node.read', 'tool' => 'node_read', 'program' => 'node' ),
+            'rule.enable' => array( 'id' => 'rule.enable', 'tool' => 'layout_rule_enable', 'program' => 'layout', 'write' => true ),
         );
         $inv = new tronSystemInventory( $more + array( 'root' => self::root(), 'units' => $units, 'coreTools' => array( 'tron_whoami' ),
             'console' => (string)file_get_contents( __DIR__ . '/system/console.txt' ), 'now' => TronFixture::NOW ) );

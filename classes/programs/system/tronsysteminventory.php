@@ -55,6 +55,18 @@ final class tronSystemInventory
 
     /** Unit areas a service area reads through, and the unit that does it. */
     const SERVICE_UNITS = array( 'node' => 'node.read', 'class' => 'class.read', 'role' => 'role.read', 'layout' => 'layout.read' );
+    /** Write methods of services that a write unit runs, as a planned change (dry_run): class::method => unit id */
+    const SERVICE_WRITE_UNITS = array(
+        'expLayoutsCoreLayoutService::create' => 'layout.create', 'expLayoutsCoreLayoutService::createDraft' => 'layout.draft_create',
+        'expLayoutsCoreLayoutService::publish' => 'layout.draft_publish', 'expLayoutsCoreLayoutService::discard' => 'layout.draft_discard',
+        'expLayoutsCoreZoneService::link' => 'zone.link', 'expLayoutsCoreZoneService::unlink' => 'zone.unlink',
+        'expLayoutsCoreZoneService::clearLink' => 'zone.unlink',
+        'expLayoutsCoreBlockService::create' => 'block.add', 'expLayoutsCoreBlockService::delete' => 'block.remove',
+        'expLayoutsCoreRuleService::create' => 'rule.add', 'expLayoutsCoreRuleService::update' => 'rule.update',
+        'expLayoutsCoreRuleService::setTargets' => 'rule.update', 'expLayoutsCoreRuleService::setConditions' => 'rule.update',
+        'expLayoutsCoreRuleService::enable' => 'rule.enable', 'expLayoutsCoreRuleService::disable' => 'rule.disable',
+        'expLayoutsCoreRuleService::delete' => 'rule.remove',
+    );
 
     /** @var array */ private $in;
     /** @var array[] */ private $points = array();
@@ -389,7 +401,13 @@ final class tronSystemInventory
                         $plan = $area !== '' ? "the $area units read what it reads" : 'a read unit of its extension, or a fetch function';
                 }
                 else
-                    $plan = 'a unit with a dry-run twin';
+                {
+                    $w = isset( self::SERVICE_WRITE_UNITS[$class . '::' . $method] ) ? $this->unit( self::SERVICE_WRITE_UNITS[$class . '::' . $method] ) : null;
+                    if ( $w && !empty( $w['write'] ) )
+                        $cover = array( $w['tool'], 'unit', 'dry_run' );
+                    else
+                        $plan = 'a unit with a dry-run twin';
+                }
                 $this->add( 'service_method', $class . '::' . $method, $origin, $this->in['root'] . '/' . $file, $risk,
                     ( strpos( $mods, 'static' ) !== false ? 'static' : 'instance' ) . ( $viaFetch ? '; fetch ' . $viaFetch : '' ),
                     array( 'class' => $class, 'static' => strpos( $mods, 'static' ) !== false, 'fetch' => $viaFetch ), $cover, $plan );
