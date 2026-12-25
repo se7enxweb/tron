@@ -1,8 +1,8 @@
 # Layouts and blocks
 
-Exponential Layouts: layout inventory, shared layouts, drafts, zones and their links, blocks and broken blocks, which layout a node or URL gets and why, rules, block definitions by category; and the plans that build one: a new layout, a draft, blocks, zone links, publishing and rules (wave B: each plans a change, tron_apply makes it).
+Exponential Layouts: layout inventory, shared layouts, drafts, zones and their links, blocks and broken blocks, which layout a node or URL gets and why, rules, block definitions by category; and the plans that build one: a new layout, a copy, a draft, blocks, zone links, publishing, rules and deleting a layout (wave B: each plans a change, tron_apply makes it).
 
-Pack `layouts-and-blocks` 0.0.0.2, GPL-2.0-or-later, by 7x. Skill names start with `layout.`.
+Pack `layouts-and-blocks` 0.0.0.3, GPL-2.0-or-later, by 7x. Skill names start with `layout.`.
 It works on the data of the extension `explayouts`.
 
 ## Who it is for
@@ -39,10 +39,12 @@ Site builders and editors who work with Exponential Layouts.
 | `layout.publish` | Plans publishing the draft: what it replaces and the enabled rules that start showing it. | `--layout-id` | layout_draft_publish | B |
 | `layout.rule-for-path` | Plans a rule that gives one URL path a published layout (disabled unless `--enabled`). | `--layout-id`, `--path`, `--enabled` | layout_rule_add | B |
 | `layout.rule-switch-on` | Plans switching a layout rule on. | `--rule-id` | layout_rule_enable | B |
+| `layout.copy` | Plans a copy of a published layout as a new draft with a new identifier and name (no rules). | `--layout-id`, `--new-identifier`, `--name` | layout_copy | B |
+| `layout.delete` | Plans removing a layout for good, published and draft, listing the rules and links that hold it. | `--layout-id`, `--with-rules`, `--unlink-zones` | layout_delete | B |
 
 ## Units it needs
 
-`layout_block_definitions`, `layout_list`, `layout_read`, `layout_rule_list`, `layout_rule_resolve`; for the wave B skills `layout_create`, `layout_draft_create`, `layout_zone_link`, `layout_block_add`, `layout_draft_publish`, `layout_rule_add`, `layout_rule_enable` (each as a dry run only)
+`layout_block_definitions`, `layout_list`, `layout_read`, `layout_rule_list`, `layout_rule_resolve`; for the wave B skills `layout_create`, `layout_draft_create`, `layout_zone_link`, `layout_block_add`, `layout_draft_publish`, `layout_rule_add`, `layout_rule_enable`, `layout_copy`, `layout_delete` (each as a dry run only)
 
 A skill whose unit is not offered here is listed as parked with the reason; it runs nothing. Every skill runs as the
 calling user, each unit checked against that user's policies and written to the audit log.

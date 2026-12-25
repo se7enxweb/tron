@@ -1,0 +1,124 @@
+{
+    "name": "layout.copy",
+    "title": "Plan copying a layout",
+    "purpose": "Plans a copy of a published layout as a new draft with a new identifier and name: zones, links, blocks and parameters, no rules.",
+    "version": "0.0.0.1",
+    "author": "7x",
+    "license": "GPL-2.0-or-later",
+    "tags": [
+        "layouts",
+        "copy",
+        "create"
+    ],
+    "use_case": "Starting a landing page from an existing one",
+    "parameters": {
+        "layout_id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "The layout id (published or draft row).",
+            "examples": [
+                27
+            ],
+            "option": "--layout-id",
+            "short": "-l"
+        },
+        "new_identifier": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_]{0,99}$",
+            "description": "The copy's identifier.",
+            "examples": [
+                "landing_copy"
+            ],
+            "option": "--new-identifier"
+        },
+        "name": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "The copy's name.",
+            "examples": [
+                "Landing copy"
+            ],
+            "option": "--name",
+            "short": "-n"
+        }
+    },
+    "requires": {
+        "tron": "0.0.0.24",
+        "units": [
+            "layout_copy"
+        ],
+        "programs": [
+            "layout"
+        ],
+        "wave": "B"
+    },
+    "steps": [
+        {
+            "id": "plan",
+            "unit": "layout_copy",
+            "args": {
+                "layout_id": "$param.layout_id",
+                "new_identifier": "$param.new_identifier",
+                "name": "$param.name"
+            }
+        }
+    ],
+    "output": {
+        "value": {
+            "tool": "$steps.plan.tool",
+            "plan_id": "$steps.plan.plan_id",
+            "expires": "$steps.plan.expires",
+            "changes": "$steps.plan.changes",
+            "effects": "$steps.plan.effects",
+            "arguments": "$steps.plan.arguments"
+        },
+        "schema": {
+            "type": "object",
+            "required": [
+                "tool",
+                "plan_id",
+                "changes",
+                "effects",
+                "arguments"
+            ],
+            "properties": {
+                "tool": {
+                    "type": "string"
+                },
+                "plan_id": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "expires": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "changes": {
+                    "type": "array"
+                },
+                "effects": {
+                    "type": "array"
+                },
+                "arguments": {
+                    "type": "object"
+                }
+            }
+        }
+    },
+    "examples": [
+        {
+            "title": "Copy layout 28",
+            "params": {
+                "layout_id": 28,
+                "new_identifier": "landing_copy",
+                "name": "Landing copy"
+            }
+        }
+    ],
+    "notes": "Plans the change only: the answer is a dry run (tron_plan) with its plan id. Read the changes and effects, then apply exactly those arguments with tron_apply { plan_id, tool, arguments }."
+}

@@ -44,7 +44,7 @@
         }
     },
     "requires": {
-        "tron": "0.0.0.23",
+        "tron": "0.0.0.24",
         "units": [
             "layout_zone_link"
         ],
@@ -112,11 +112,11 @@
     },
     "examples": [
         {
-            "title": "Link the header zone",
+            "title": "Link the post_header zone",
             "params": {
                 "layout_id": 27,
-                "zone": "header",
-                "shared_layout": "header_footer"
+                "zone": "post_header",
+                "shared_layout": "fd0aa7af77a85a03bf1080018f5db1dc"
             }
         }
     ],

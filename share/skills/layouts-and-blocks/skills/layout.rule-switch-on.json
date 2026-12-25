@@ -24,7 +24,7 @@
         }
     },
     "requires": {
-        "tron": "0.0.0.23",
+        "tron": "0.0.0.24",
         "units": [
             "layout_rule_enable"
         ],
@@ -90,9 +90,9 @@
     },
     "examples": [
         {
-            "title": "Enable rule 3",
+            "title": "Enable rule 35",
             "params": {
-                "rule_id": 3
+                "rule_id": 35
             }
         }
     ],

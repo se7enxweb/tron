@@ -1,9 +1,26 @@
 {
     "pack": "layouts-and-blocks",
-    "pack_version": "0.0.0.1",
-    "tron": "0.0.0.13",
-    "at": "2026-11-26T18:38:18Z",
+    "pack_version": "0.0.0.3",
+    "tron": "0.0.0.24",
+    "at": "2026-12-25T10:43:37Z",
     "skills": {
+        "layout.block-add": {
+            "version": "0.0.0.1",
+            "hash": "57114cbbd7855274cbd3687a6893003f13c7e388c1f34c03c5e8fd98a76ee553",
+            "result": "pass",
+            "runs": {
+                "live": "pass"
+            },
+            "reason": "",
+            "waits": [],
+            "checks": {
+                "schema": "pass",
+                "units": "pass",
+                "policy": "pass",
+                "output": "pass",
+                "redaction": "pass"
+            }
+        },
         "layout.block-categories": {
             "version": "0.0.0.1",
             "hash": "6aa4f254892092345e0c8c402ee71c224494b11395a59b9da8fa4a7d0f53afd5",
@@ -82,6 +99,57 @@
             "result": "pass",
             "runs": {
                 "fixtures": "parked",
+                "live": "pass"
+            },
+            "reason": "",
+            "waits": [],
+            "checks": {
+                "schema": "pass",
+                "units": "pass",
+                "policy": "pass",
+                "output": "pass",
+                "redaction": "pass"
+            }
+        },
+        "layout.copy": {
+            "version": "0.0.0.1",
+            "hash": "6133cdcac87c5e14323a1483d82ddb422d5760711cc7f51462b1cf3b7706adca",
+            "result": "pass",
+            "runs": {
+                "live": "pass"
+            },
+            "reason": "",
+            "waits": [],
+            "checks": {
+                "schema": "pass",
+                "units": "pass",
+                "policy": "pass",
+                "output": "pass",
+                "redaction": "pass"
+            }
+        },
+        "layout.delete": {
+            "version": "0.0.0.1",
+            "hash": "3bba084d3319c280e1efa8030d1192004e8328e33de1679d32a0589195ac2cfc",
+            "result": "pass",
+            "runs": {
+                "live": "pass"
+            },
+            "reason": "",
+            "waits": [],
+            "checks": {
+                "schema": "pass",
+                "units": "pass",
+                "policy": "pass",
+                "output": "pass",
+                "redaction": "pass"
+            }
+        },
+        "layout.draft-start": {
+            "version": "0.0.0.1",
+            "hash": "e0f6590c8153195988ae0cfc9491d99a3a61c7f3ac4ced7aaaa54c3a76ef8866",
+            "result": "pass",
+            "runs": {
                 "live": "pass"
             },
             "reason": "",
@@ -184,12 +252,80 @@
                 "redaction": "pass"
             }
         },
+        "layout.new": {
+            "version": "0.0.0.1",
+            "hash": "6f8274c3f072cab802030ad672450a000d5d377a4471f3a1e86a9670e3b9b247",
+            "result": "pass",
+            "runs": {
+                "live": "pass"
+            },
+            "reason": "",
+            "waits": [],
+            "checks": {
+                "schema": "pass",
+                "units": "pass",
+                "policy": "pass",
+                "output": "pass",
+                "redaction": "pass"
+            }
+        },
+        "layout.publish": {
+            "version": "0.0.0.1",
+            "hash": "4fa28d8ae4ea57b5d019bdf7706c3252f902632a3bee1ea8a9c48fef939107dd",
+            "result": "pass",
+            "runs": {
+                "live": "pass"
+            },
+            "reason": "",
+            "waits": [],
+            "checks": {
+                "schema": "pass",
+                "units": "pass",
+                "policy": "pass",
+                "output": "pass",
+                "redaction": "pass"
+            }
+        },
         "layout.recent": {
             "version": "0.0.0.1",
             "hash": "bec7d84e93490ba96ce7defd44ee49ef2220822bb8c3373aaa942ed6fe13a142",
             "result": "pass",
             "runs": {
                 "fixtures": "parked",
+                "live": "pass"
+            },
+            "reason": "",
+            "waits": [],
+            "checks": {
+                "schema": "pass",
+                "units": "pass",
+                "policy": "pass",
+                "output": "pass",
+                "redaction": "pass"
+            }
+        },
+        "layout.rule-for-path": {
+            "version": "0.0.0.1",
+            "hash": "27767a778363f4d0ff7a3cde601d0467341d0ba9a12711d10297d78345c92bd4",
+            "result": "pass",
+            "runs": {
+                "live": "pass"
+            },
+            "reason": "",
+            "waits": [],
+            "checks": {
+                "schema": "pass",
+                "units": "pass",
+                "policy": "pass",
+                "output": "pass",
+                "redaction": "pass"
+            }
+        },
+        "layout.rule-switch-on": {
+            "version": "0.0.0.1",
+            "hash": "784a3b021c35b4ece0769b6f7134f7e396568fb17589fd6d8c5a6505b7850717",
+            "result": "pass",
+            "runs": {
                 "live": "pass"
             },
             "reason": "",
@@ -316,6 +452,23 @@
             "result": "pass",
             "runs": {
                 "fixtures": "parked",
+                "live": "pass"
+            },
+            "reason": "",
+            "waits": [],
+            "checks": {
+                "schema": "pass",
+                "units": "pass",
+                "policy": "pass",
+                "output": "pass",
+                "redaction": "pass"
+            }
+        },
+        "layout.zone-link": {
+            "version": "0.0.0.1",
+            "hash": "e987bf44b26da524d67f521a78f015713ef4a5a93fac1f008274020f5bec8863",
+            "result": "pass",
+            "runs": {
                 "live": "pass"
             },
             "reason": "",

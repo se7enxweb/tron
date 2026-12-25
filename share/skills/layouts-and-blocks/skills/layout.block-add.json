@@ -64,7 +64,7 @@
         }
     },
     "requires": {
-        "tron": "0.0.0.23",
+        "tron": "0.0.0.24",
         "units": [
             "layout_block_add"
         ],

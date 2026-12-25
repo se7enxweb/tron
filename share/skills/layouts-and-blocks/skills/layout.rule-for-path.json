@@ -44,7 +44,7 @@
         }
     },
     "requires": {
-        "tron": "0.0.0.23",
+        "tron": "0.0.0.24",
         "units": [
             "layout_rule_add"
         ],
@@ -117,10 +117,10 @@
     },
     "examples": [
         {
-            "title": "A rule for Fit-Healthy",
+            "title": "A rule for a landing page path",
             "params": {
-                "layout_id": 27,
-                "path": "Fit-Healthy"
+                "layout_id": 28,
+                "path": "Spring-Sale-Landing"
             }
         }
     ],
