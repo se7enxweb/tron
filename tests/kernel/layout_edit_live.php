@@ -65,7 +65,7 @@ $call = function ( array $u, string $tool, array $args = array() ) use ( $server
 };
 $tables = function () use ( $db ) {
     $s = array();
-    foreach ( array( 'explayouts_layout', 'explayouts_zone', 'explayouts_block', 'explayouts_rule', 'explayouts_rule_target' ) as $t )
+    foreach ( array( 'explayouts_layout', 'explayouts_zone', 'explayouts_block', 'explayouts_block_parameter', 'explayouts_block_parameter_translation', 'explayouts_collection', 'explayouts_collection_item', 'explayouts_rule', 'explayouts_rule_target' ) as $t )
         $s[$t] = (int)$db->select( "SELECT COUNT(*) AS n FROM $t" )[0]['n'];
     return $s;
 };
@@ -94,7 +94,7 @@ while ( $cursor )
     $cursor = $r['result']['nextCursor'] ?? null;
 }
 $missing = array_diff( tronLayoutEditTools::TOOLS, $names );
-$check( !$missing, 'the 15 layout write units are offered' . ( $missing ? ': missing ' . implode( ', ', $missing ) : '' ) );
+$check( !$missing, 'the ' . count( tronLayoutEditTools::TOOLS ) . ' layout write units are offered' . ( $missing ? ': missing ' . implode( ', ', $missing ) : '' ) );
 
 // ---- what there is
 $source = new tronLayoutEditKernelSource();
@@ -187,24 +187,66 @@ if ( $layoutId )
     // ---- the denied user changes nothing of it
     list( $ok, , $text ) = $call( $denied, 'tron_plan', array( 'tool' => 'layout_rule_enable', 'arguments' => array( 'rule_id' => $ruleId ) ) );
     $check( !$ok && stripos( $text, 'permission denied' ) !== false, "{$denied['login']} may not plan layout_rule_enable" );
+    list( $ok, , $text ) = $call( $denied, 'tron_plan', array( 'tool' => 'layout_delete', 'arguments' => array( 'layout_id' => $layoutId ) ) );
+    $check( !$ok && stripos( $text, 'permission denied' ) !== false, "{$denied['login']} may not plan layout_delete" );
+
+    // ---- mark it shared (draft, shared, publish), copy it, link the copy to it
+    $planApply( $admin, 'layout_draft_create', array( 'layout_id' => $layoutId ), 'layout_draft_create (to share)' );
+    list( $ok, $sh, $text ) = $planApply( $admin, 'layout_shared_set', array( 'layout_id' => $layoutId, 'shared' => true ), 'layout_shared_set' );
+    $check( $ok && !empty( $sh['layout']['shared'] ), 'layout_shared_set: the draft is shared' . ( $ok ? '' : ": $text" ) );
+    list( $ok, , $text ) = $planApply( $admin, 'layout_draft_publish', array( 'layout_id' => $layoutId ), 'layout_draft_publish (shared)' );
+    $check( $ok, 'layout_draft_publish: published as a shared layout' . ( $ok ? '' : ": $text" ) );
+    $copyIdent = $ident . '_c';
+    list( $ok, $cp, $text ) = $planApply( $admin, 'layout_copy', array( 'layout_id' => $layoutId, 'new_identifier' => $copyIdent, 'name' => 'Tron proof copy' ), 'layout_copy' );
+    $copyId = (int)( $cp['layout_id'] ?? 0 );
+    $copyBlocks = 0;
+    foreach ( (array)( $cp['layout']['zones'] ?? array() ) as $z )
+        $copyBlocks += empty( $z['linked'] ) ? count( (array)$z['blocks'] ) : 0;
+    $check( $ok && $copyId > 0 && ( $cp['status'] ?? '' ) === 'draft' && $copyBlocks === 1 && empty( $cp['layout']['shared'] ),
+            "layout_copy: $copyIdent, draft $copyId with the block, not shared" . ( $ok ? '' : ": $text" ) );
+    list( $ok, , $text ) = $planApply( $admin, 'layout_update', array( 'layout_id' => $copyId, 'name' => 'Tron proof copy (renamed)' ), 'layout_update' );
+    $check( $ok, 'layout_update: the copy is renamed' . ( $ok ? '' : ": $text" ) );
+    list( $ok, , $text ) = $planApply( $admin, 'layout_zone_link', array( 'layout_id' => $copyId, 'zone' => (string)$zone, 'shared_layout' => $ident ), 'layout_zone_link (copy -> proof layout)' );
+    $check( $ok, "layout_zone_link: the copy's $zone links to $ident" . ( $ok ? '' : ": $text" ) );
+
+    // ---- delete: refused for the rule, then for the link; unsharing refused too; then one plan does all
+    list( $ok, , $text ) = $call( $admin, 'tron_plan', array( 'tool' => 'layout_delete', 'arguments' => array( 'layout_id' => $layoutId ) ) );
+    $check( !$ok && strpos( $text, "is given to pages by the rule(s) $ruleId" ) !== false, 'layout_delete is refused while a rule points to it' );
+    list( $ok, , $text ) = $call( $admin, 'tron_plan', array( 'tool' => 'layout_delete', 'arguments' => array( 'layout_id' => $layoutId, 'with_rules' => true ) ) );
+    $check( !$ok && strpos( $text, "$copyIdent/$zone" ) !== false, 'layout_delete is refused while the copy links to it (and lists the zone)' );
+    $planApply( $admin, 'layout_draft_create', array( 'layout_id' => $layoutId ), 'layout_draft_create (to unshare)' );
+    list( $ok, , $text ) = $call( $admin, 'tron_plan', array( 'tool' => 'layout_shared_set', 'arguments' => array( 'layout_id' => $layoutId, 'shared' => false ) ) );
+    $check( !$ok && strpos( $text, 'linked from 1 zone(s)' ) !== false, 'layout_shared_set false is refused while linked' );
+    list( $ok, $del, $text ) = $planApply( $admin, 'layout_delete', array( 'layout_id' => $layoutId, 'with_rules' => true, 'unlink_zones' => true ), 'layout_delete' );
+    $kinds = array_map( function ( $c ) { return $c['kind'] . ':' . $c['op'] . ( isset( $c['status'] ) ? ':' . $c['status'] : '' ); }, (array)( $del['changes'] ?? array() ) );
+    $check( $ok && $kinds === array( 'rule:remove', 'zone:unlink', 'layout:delete:draft', 'layout:delete:published' ),
+            'layout_delete with_rules unlink_zones: ' . implode( ', ', $kinds ) . ( $ok ? '' : ": $text" ) );
+    $ruleId = 0;
+    list( $ok, $cr ) = $call( $admin, 'layout_read', array( 'layout_id' => $copyId, 'draft' => true ) );
+    $linkedLeft = 0;
+    foreach ( (array)( $cr['zones'] ?? array() ) as $z )
+        $linkedLeft += ( $z['identifier'] === $zone && !empty( $z['linked'] ) ) ? 1 : 0;
+    $check( $ok && $linkedLeft === 0, "the copy's $zone is unlinked" );
+    list( $ok, , $text ) = $planApply( $admin, 'layout_delete', array( 'layout_id' => $copyId ), 'layout_delete (the copy, a draft only)' );
+    $check( $ok, 'layout_delete: the copy is gone' . ( $ok ? '' : ": $text" ) );
 }
 
-// ---- remove what was made
+// ---- whatever a failure left behind goes, with the installation's own layout service
 if ( $ruleId )
-{
-    list( $ok, , $text ) = $planApply( $admin, 'layout_rule_remove', array( 'rule_id' => $ruleId ), 'layout_rule_remove' );
-    $check( $ok, "layout_rule_remove: rule $ruleId" . ( $ok ? '' : ": $text" ) );
-}
-foreach ( array( tronLayoutEditSource::DRAFT, tronLayoutEditSource::PUBLISHED ) as $st )
-{
-    $row = $source->layoutByIdentifier( $ident, $st );
-    if ( $row )
-        ( new expLayoutsCoreLayoutService() )->delete( (int)$row['id'] );
-}
-$left = $source->layoutByIdentifier( $ident, tronLayoutEditSource::PUBLISHED ) ?: $source->layoutByIdentifier( $ident, tronLayoutEditSource::DRAFT );
-$check( $left === null, "removed: the layout $ident is gone" );
+    $planApply( $admin, 'layout_rule_remove', array( 'rule_id' => $ruleId ), 'layout_rule_remove (cleanup)' );
+$leftovers = 0;
+foreach ( array( $ident, $ident . '_c' ) as $i )
+    foreach ( array( tronLayoutEditSource::DRAFT, tronLayoutEditSource::PUBLISHED ) as $st )
+        if ( $row = $source->layoutByIdentifier( $i, $st ) )
+        {
+            $leftovers++;
+            ( new expLayoutsCoreLayoutService() )->delete( (int)$row['id'] );
+        }
+$check( $leftovers === 0, 'nothing was left for the cleanup' );
 $end = $tables();
 $check( $end === $start, 'removed: every layout table has as many rows as before (' . json_encode( $end ) . ')' );
+if ( $end !== $start )
+    echo '      before ' . json_encode( $start ) . "\n";
 
 echo ( $fails ? 'FAIL' : 'PASS' ) . ": $passes passed, $fails failed\n";
 return $fails ? 1 : 0;

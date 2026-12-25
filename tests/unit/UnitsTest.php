@@ -12,9 +12,9 @@ require_once dirname( __DIR__ ) . '/fixtures/units_sources.php';
 
 final class TronUnitsTest extends TronTestCase
 {
-    const AREAS = array( 'ini' => 3, 'tpl' => 3, 'node' => 4, 'class' => 3, 'layout' => 20, 'role' => 2, 'search' => 2 );
-    /** 22 read units (wave A and search) and 15 layout write units (wave B) */
-    const UNITS = 37, WRITES = 15;
+    const AREAS = array( 'ini' => 3, 'tpl' => 3, 'node' => 4, 'class' => 3, 'layout' => 24, 'role' => 2, 'search' => 2 );
+    /** 22 read units (wave A and search) and 19 layout write units (wave B) */
+    const UNITS = 41, WRITES = 19;
 
     /** @var array */ private $f;
 

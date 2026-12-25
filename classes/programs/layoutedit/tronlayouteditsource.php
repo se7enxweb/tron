@@ -105,4 +105,25 @@ interface tronLayoutEditSource
     public function setRuleEnabled( int $ruleId, bool $enabled ): void;
 
     public function removeRule( int $ruleId ): void;
+
+    /**
+     * The layouts the resolver falls back to when no rule matches: identifier => the setting that names it
+     * (explayouts.ini [ResolverSettings] DefaultLayout, [AdminLayoutSettings] DefaultLayout).
+     */
+    public function defaultLayouts(): array;
+
+    /** What the blocks hold besides their rows: array( parameters, translations, collections, items ) counts. */
+    public function blockData( array $blockIds ): array;
+
+    /**
+     * Removes one layout row for good with the installation's own delete: its zones, blocks, parameters and
+     * collections; rules pointing at it are disabled and zones linked to it are unlinked; the resolver cache is cleared.
+     */
+    public function deleteLayout( int $layoutId ): void;
+
+    /** A copy of a layout row as a new draft (zones, links, blocks, parameters, collections). Returns the draft row. */
+    public function copyLayout( int $layoutId, string $identifier, string $name, bool $shared ): array;
+
+    /** $attributes of a draft row: name, shared. */
+    public function updateLayout( int $draftId, array $attributes ): void;
 }
