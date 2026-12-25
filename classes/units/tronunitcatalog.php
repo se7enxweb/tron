@@ -15,6 +15,9 @@
  *       "summary": "One node, attributes rendered to plain values" }
  *   ]
  *
+ * A write unit (wave B, doc/units-roadmap.md) carries "write": true and gives a change type; its tool changes the
+ * installation only through a dry run (tron_plan, then tron_apply), and tron_pipe refuses it.
+ *
  * "in" lists the input types the unit takes, in the order the pipe tries them; "none" means it only starts a pipe.
  * Reading the manifests runs no program code. The catalog reads tron's own programs (<tron>/programs/<name>) and, when
  * given, the manifests of extension programs (the loader's discover()).
@@ -23,7 +26,7 @@ final class tronUnitCatalog
 {
     /** @var array|null id => unit */ private static $units = null;
 
-    /** @return array id => array( id, tool, program, in, out, summary ) */
+    /** @return array id => array( id, tool, program, in, out, write, summary ) */
     public static function units( ?array $manifests = null ): array
     {
         if ( $manifests === null && self::$units !== null )
@@ -94,7 +97,7 @@ final class tronUnitCatalog
     {
         $out = array();
         foreach ( self::units() as $u )
-            $out[$u['tool']] = array( 'unit' => $u['id'], 'program' => $u['program'], 'in' => $u['in'], 'out' => $u['out'],
+            $out[$u['tool']] = array( 'unit' => $u['id'], 'program' => $u['program'], 'in' => $u['in'], 'out' => $u['out'], 'write' => $u['write'],
                                       'outputSchema' => tronUnitTypes::schema( $u['out'] ) );
         return $out;
     }
@@ -118,7 +121,13 @@ final class tronUnitCatalog
         $out = (string)( $u['out'] ?? '' );
         if ( !tronUnitTypes::exists( $out ) || tronUnitTypes::isRef( $out ) )
             throw new InvalidArgumentException( "The unit $id: output type '$out' is not a value or list type" );
-        return array( 'id' => $id, 'tool' => $tool, 'program' => $program, 'in' => $in, 'out' => $out,
+        if ( isset( $u['write'] ) && !is_bool( $u['write'] ) )
+            throw new InvalidArgumentException( "The unit $id: write is true or false" );
+        $write = !empty( $u['write'] );
+        if ( $write !== tronUnitTypes::isChange( $out ) )
+            throw new InvalidArgumentException( $write ? "The unit $id writes, so its output type is a change type, not '$out'"
+                                                       : "The unit $id reads, so its output type '$out' cannot be a change type" );
+        return array( 'id' => $id, 'tool' => $tool, 'program' => $program, 'in' => $in, 'out' => $out, 'write' => $write,
                       'summary' => (string)( $u['summary'] ?? '' ) );
     }
 }

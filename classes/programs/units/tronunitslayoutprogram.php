@@ -6,7 +6,9 @@
  */
 
 /**
- * The program "layout": layout.list, layout.read, rule.list, rule.resolve, block.definitions (Exponential Layouts).
+ * The program "layout": layout.list, layout.read, rule.list, rule.resolve, block.definitions (Exponential Layouts),
+ * and the write units of tronLayoutEditTools (layouts, zones, blocks and rules, every one a dry run first;
+ * classes/programs/layoutedit, doc/programs/layout.md).
  * A linked zone is shown with the blocks of the zone it links to (expLayoutsZone::resolveSource(), which follows link
  * chains and lands on the shared layout's published row); rule.resolve tries the rules the way expLayoutsResolver does,
  * without its cache, and says for every rule why it did or did not match.
@@ -14,6 +16,13 @@
 final class tronUnitsLayoutProgram extends tronUnitProgram
 {
     const POLICY = array( 'explayouts', 'read' );
+
+    public function register( tronRegistry $registry, tronEnvironment $env ): void
+    {
+        parent::register( $registry, $env );
+        // the write units: layout drafts, zones, blocks and rules, as the layout editor (classes/programs/layoutedit)
+        tronLayoutEditTools::register( $registry, $env );
+    }
 
     protected function area(): string
     {

@@ -12,7 +12,9 @@ require_once dirname( __DIR__ ) . '/fixtures/units_sources.php';
 
 final class TronUnitsTest extends TronTestCase
 {
-    const AREAS = array( 'ini' => 3, 'tpl' => 3, 'node' => 4, 'class' => 3, 'layout' => 5, 'role' => 2, 'search' => 2 );
+    const AREAS = array( 'ini' => 3, 'tpl' => 3, 'node' => 4, 'class' => 3, 'layout' => 20, 'role' => 2, 'search' => 2 );
+    /** 22 read units (wave A and search) and 15 layout write units (wave B) */
+    const UNITS = 37, WRITES = 15;
 
     /** @var array */ private $f;
 
@@ -49,10 +51,13 @@ final class TronUnitsTest extends TronTestCase
 
     // ------------------------------------------------------------------ catalog and types
 
-    public function testCatalogDeclaresTwentyTwoUnitsWithKnownTypes(): void
+    public function testCatalogDeclaresTheUnitsWithKnownTypes(): void
     {
         $units = tronUnitCatalog::units();
-        $this->assertCount( 22, $units );
+        $this->assertCount( self::UNITS, $units );
+        $this->assertCount( self::WRITES, array_filter( $units, function ( $u ) { return $u['write']; } ) );
+        foreach ( $units as $u )
+            $this->assertSame( $u['write'], tronUnitTypes::isChange( $u['out'] ), $u['id'] . ': a write unit gives a change, a read unit never' );
         $per = array();
         foreach ( $units as $u )
             $per[$u['program']] = ( $per[$u['program']] ?? 0 ) + 1;
@@ -62,7 +67,7 @@ final class TronUnitsTest extends TronTestCase
         $this->assertSame( $want, $per );
         $this->assertSame( 'node_read', tronUnitCatalog::find( 'node.read' )['tool'] );
         $this->assertSame( 'rule.list', tronUnitCatalog::find( 'layout_rule_list' )['id'] );
-        $this->assertCount( 22, tronUnitCatalog::contracts() );
+        $this->assertCount( self::UNITS, tronUnitCatalog::contracts() );
         foreach ( tronUnitCatalog::contracts() as $tool => $c )
             $this->assertSame( 'object', $c['outputSchema']['type'], $tool );
     }
@@ -70,11 +75,18 @@ final class TronUnitsTest extends TronTestCase
     public function testEveryUnitIsRegisteredWithItsOutputSchemaAndEveryToolIsAUnit(): void
     {
         $reg = $this->f['server']->registry();
+        $unavailable = $reg->unavailableTools();
         foreach ( tronUnitCatalog::units() as $u )
         {
             $t = $reg->findTool( $u['tool'] );
+            if ( $u['write'] && $t === null )
+            {
+                // the write units have a source of their own (layout.edit), which this fixture does not give
+                $this->assertTrue( isset( $unavailable[$u['tool']] ), $u['tool'] . ' left out with the reason' );
+                continue;
+            }
             $this->assertTrue( $t !== null, $u['tool'] . ' registered' );
-            $this->assertFalse( $t->write, $u['tool'] . ' only reads' );
+            $this->assertSame( $u['write'], $t->write, $u['tool'] . ( $u['write'] ? ' writes' : ' only reads' ) );
             $this->assertContains( 'Unit ' . $u['id'] . ':', $t->description );
             if ( property_exists( $t, 'outputSchema' ) )
                 $this->assertSame( tronUnitTypes::schema( $u['out'] ), $t->outputSchema );
@@ -105,6 +117,9 @@ final class TronUnitsTest extends TronTestCase
             array( 'id' => 'x.read', 'tool' => 'x_read', 'in' => array( 'node' ), 'out' => 'node' ),
             array( 'id' => 'x.read', 'tool' => 'x_read', 'in' => array( 'none' ), 'out' => 'node-ref' ),
             array( 'id' => 'x.read', 'tool' => 'x_read', 'in' => array(), 'out' => 'node' ),
+            array( 'id' => 'x.read', 'tool' => 'x_read', 'in' => array( 'none' ), 'out' => 'layout-change' ),
+            array( 'id' => 'x.make', 'tool' => 'x_make', 'in' => array( 'none' ), 'out' => 'node', 'write' => true ),
+            array( 'id' => 'x.make', 'tool' => 'x_make', 'in' => array( 'none' ), 'out' => 'layout-change', 'write' => 'yes' ),
         );
         foreach ( $bad as $i => $u )
         {
@@ -113,7 +128,7 @@ final class TronUnitsTest extends TronTestCase
         }
         TronFixture::write( "$dir/ok/program.json", json_encode( array( 'name' => 'x', 'units' => array( array( 'id' => 'x.read', 'tool' => 'x_read', 'in' => array( 'none' ), 'out' => 'node' ) ) ) ) );
         $this->assertCount( 1, tronUnitCatalog::units( array( "$dir/ok/program.json" ) ) );
-        $this->assertCount( 22, tronUnitCatalog::units(), 'an explicit manifest list does not replace the cached catalog' );
+        $this->assertCount( self::UNITS, tronUnitCatalog::units(), 'an explicit manifest list does not replace the cached catalog' );
     }
 
     public function testTypesConvertByProvides(): void
@@ -444,7 +459,7 @@ final class TronUnitsTest extends TronTestCase
     {
         $r = $this->f['server']->handle( array( 'jsonrpc' => '2.0', 'id' => 1, 'method' => 'resources/read', 'params' => array( 'uri' => 'tron://units' ) ), TronUnitFixture::session( TronUnitFixture::NOBODY ) );
         $d = json_decode( $r['result']['contents'][0]['text'], true );
-        $this->assertCount( 22, $d['units'] );
+        $this->assertCount( self::UNITS, $d['units'] );
         $this->assertSame( 8, $d['limits']['steps'] );
     }
 }

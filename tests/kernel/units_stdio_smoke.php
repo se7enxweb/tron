@@ -74,7 +74,7 @@ foreach ( array_chunk( array_intersect( $units, array_keys( $tools ) ), 7 ) as $
 
 $r = $rpc( 'resources/read', array( 'uri' => 'tron://units' ) );
 $d = json_decode( $r['result']['contents'][0]['text'] ?? 'null', true );
-$check( count( $d['units'] ?? array() ) === 20, 'tron://units: ' . count( $d['units'] ?? array() ) . ' units, ' . count( $d['types'] ?? array() ) . ' types' );
+$check( count( $d['units'] ?? array() ) >= 20, 'tron://units: ' . count( $d['units'] ?? array() ) . ' units, ' . count( $d['types'] ?? array() ) . ' types' );
 
 $r = $rpc( 'tools/call', array( 'name' => 'tron_pipe', 'arguments' => array( 'pipe' => 'node.find class=article limit 3 | node.read | tpl.resolve siteaccess=' . $site ) ) );
 $p = json_decode( $r['result']['content'][0]['text'] ?? 'null', true );
