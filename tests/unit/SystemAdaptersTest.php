@@ -137,6 +137,11 @@ final class TronSystemAdaptersTest extends TronTestCase
         $this->assertTrue( self::point( $c, 'service_method:eZContentObject::internalThing' ) === null, 'private methods are no API' );
         $this->assertTrue( self::point( $c, 'service_method:eZContentObject::__construct' ) === null );
         $this->assertSame( 'read', self::point( $c, 'service_method:demoLayoutService::loadLayout' )['risk'] );
+        // a write method a write unit runs is covered by its dry run; one no unit runs is planned
+        $en = self::point( $c, 'service_method:expLayoutsCoreRuleService::enable' );
+        $this->assertSame( array( true, 'layout_rule_enable', 'unit', 'dry_run' ), array( $en['covered'], $en['by'], $en['via'], $en['mode'] ) );
+        $re = self::point( $c, 'service_method:expLayoutsCoreRuleService::reorder' );
+        $this->assertSame( array( false, 'a unit with a dry-run twin' ), array( $re['covered'], $re['planned'] ) );
     }
 
     public function testInventoryCommandsAndScripts(): void

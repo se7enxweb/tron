@@ -92,7 +92,7 @@ contract tools (`centre_whoami`, `centre_list_projects`, ... `centre_record_deci
 | `katalyst_services_list` | tron/katalyst_read; the `domain` filter and unmasked domains need tron/katalyst_detail | read |
 | `katalyst_orders_list` | tron/katalyst_read | read |
 
-### Programs content, class, user, richtext, seo and translation
+### Programs content, class, layout, user, richtext, seo and translation
 
 These use the kernel's own functions, so the roles editors already have open them; the object checks run as in the
 admin. Details per program: [programs/](programs/content.md).
@@ -103,6 +103,8 @@ admin. Details per program: [programs/](programs/content.md).
 | `content_version_create`, `content_draft_update`, `content_draft_discard` | content/edit, limited is fine (the object's edit check); a draft only by its creator | write |
 | `content_version_publish` | content/edit, limited is fine; content/publish for an object held for review | write |
 | `content_draft_list` | content/read, limited is fine (your own drafts) | read |
+| `layout_list`, `layout_read`, `layout_rule_list`, `layout_rule_resolve`, `layout_block_definitions` | explayouts/read | read |
+| `layout_create`, `layout_draft_*`, `layout_zone_*`, `layout_block_*`, `layout_rule_*` (the fifteen write units) | explayouts/edit, limited is fine; node parameters with the node's read check | write, plan first |
 | `class_create`, `class_draft_create`, `class_field_add`, `class_field_update`, `class_field_remove`, `class_draft_publish`, `class_draft_discard` | class/* | write |
 | `user_group_list`, `user_list`, `user_get` | tron/users, then content/read on every group and account | read |
 | `richtext_convert` | tron/use | read |

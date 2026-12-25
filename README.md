@@ -258,7 +258,7 @@ index of every tool, with the page for each area: [doc/tools.md](doc/tools.md); 
 | `translation` | the content languages, content without a translation |
 | `ini` | a setting's value and the file that gives it, the difference between siteaccesses or files |
 | `tpl` | the override chain of a view or template, the template syntax check, a template's text |
-| `layout` | Exponential Layouts: layouts, zones and blocks, rules, which layout a page gets, block types |
+| `layout` | Exponential Layouts: layouts, zones and blocks, rules, which layout a page gets, block types; builds them as the layout editor does: a layout or a draft, zone links to shared layouts, blocks with checked parameters, publish, rules; every change a dry run first |
 | `role` | a role's policies and assignments, users by login or name |
 | `skill` | reviewed chains of units as tools and prompts: catalog, run, draft, validate, fork |
 | `system` | the whole installation through generic tools: fetch functions, operators, module views, allowlisted commands, the API catalog |

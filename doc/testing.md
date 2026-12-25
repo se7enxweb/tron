@@ -27,6 +27,7 @@ extension). `TRON_TEST_LOG=1` prints the server log.
 | `tests/unit/KatalystCoreToolsTest.php` | the three Katalyst tools: column allowlist, masking, detail policy, filters; left out without a source; tron_whoami, tron_status and their resources |
 | `tests/unit/PermissionMatrixTest.php` | per role (admin, viewer, editor, decider, operator, detail, useonly, limited, norole, disabled): the exact tools/list, and every tool called by every role (allowed or "Permission denied" plus a `denied` audit row); resources and prompts; token scopes; limited policies; disabled users |
 | `tests/unit/HttpTransportTest.php` | the HTTP transport in process: 200, 202, 204, 400, 401, 403 (Origin, tron/use), 405, 413, 415, 421; stateless versions; revocation; scopes; headers from `$_SERVER` including Apache's REDIRECT_HTTP_AUTHORIZATION |
+| `tests/unit/LayoutEditTest.php` | the fifteen layout write units on Exponential Layouts in arrays: a landing page from create to rule through plans, drafts and discards, shared layouts and linked zones, every check, the policies per role, the wave B skills that plan |
 | `tests/conformance/McpConformanceTest.php` | MCP over a real stdio child process (lifecycle, every method, every error code, batch refusal, oversized line, notifications, stdout purity, clean exit, each protocol version) and over HTTP through PHP's built-in server (initialize, notification 202, tools/list, tools/call writing to the database, 401, 405, the audit rows the server process wrote) |
 
 ## Every PHP
@@ -70,6 +71,8 @@ extensions) on 2026-11-24: PASS, server built in 43 ms.
 After installation, `tests/kernel/stdio_smoke.php` speaks MCP to the real `tron.php serve`,
 `tests/kernel/http_smoke.php` to the real HTTP endpoint (statuses, token, write), and
 `tests/kernel/kernel_tools_run.php` runs every tool as users with real roles (doc/runbook.md).
+`tests/kernel/layout_edit_live.php` proves the layout write units as a throwaway administrator and removes what it
+made; `tests/kernel/layout_stdio_smoke.php` does the same over stdio (create, block, discard).
 `tests/kernel/search_live_run.php` proves the search units with a short-lived token for an editor-level and one for
 an anonymous-level user (scope `search`, revoked at the end).
 

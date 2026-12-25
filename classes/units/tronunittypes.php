@@ -20,6 +20,9 @@
  *   list    a value with "total" and "items", whose items are of the type "item". A list piped into a unit runs the
  *           unit once per item (fan out), like xargs.
  *
+ * A write unit (wave B) gives a change type (layout-change, rule-change): what was planned and applied. Its input
+ * types are refs like a read unit's, so a read can name what a write then changes; tron_pipe holds read units only.
+ *
  * "schema" is the JSON schema of a value (its required top-level fields); a unit's outputSchema is the schema of its
  * output type, so the contract tests check every answer against it.
  */
@@ -34,6 +37,8 @@ final class tronUnitTypes
         'template-file' => array( 'title' => 'A template file inside a design directory, by path from the installation root', 'fields' => array( 'path' => 'string' ) ),
         'layout-ref' => array( 'title' => 'An Exponential Layouts layout, by id', 'fields' => array( 'layout_id' => 'integer' ) ),
         'role-ref' => array( 'title' => 'A role, by name or id', 'fields' => array( 'role' => 'string' ) ),
+        'block-ref' => array( 'title' => 'A block of an Exponential Layouts layout draft, by id', 'fields' => array( 'block_id' => 'integer' ) ),
+        'rule-ref' => array( 'title' => 'An Exponential Layouts layout rule, by id', 'fields' => array( 'rule_id' => 'integer' ) ),
     );
 
     const VALUES = array(
@@ -70,7 +75,8 @@ final class tronUnitTypes
         'layout-summary' => array( 'title' => 'A layout in a list',
             'required' => array( 'id', 'identifier', 'name', 'shared' ), 'provides' => array( 'layout-ref' => array( 'layout_id' => 'id' ) ) ),
         'rule' => array( 'title' => 'A layout rule: its targets, conditions and layout',
-            'required' => array( 'id', 'priority', 'enabled', 'layout_id', 'targets', 'conditions' ), 'provides' => array( 'layout-ref' => array( 'layout_id' => 'layout_id' ) ) ),
+            'required' => array( 'id', 'priority', 'enabled', 'layout_id', 'targets', 'conditions' ),
+            'provides' => array( 'layout-ref' => array( 'layout_id' => 'layout_id' ), 'rule-ref' => array( 'rule_id' => 'id' ) ) ),
         'rule-trace' => array( 'title' => 'Which layout a page gets, and every rule tried on the way',
             'required' => array( 'path', 'layout_id', 'source', 'tried' ), 'provides' => array( 'layout-ref' => array( 'layout_id' => 'layout_id' ) ) ),
         'block-definition' => array( 'title' => 'A block type of Exponential Layouts (explayouts.ini)',
@@ -83,6 +89,12 @@ final class tronUnitTypes
             'required' => array( 'node_id', 'object_id', 'name', 'class_identifier', 'url_alias', 'modified', 'excerpt' ),
             'provides' => array( 'node-ref' => array( 'node_id' => 'node_id' ), 'class-ref' => array( 'identifier' => 'class_identifier' ),
                                  'path-ref' => array( 'path' => 'url_alias' ) ) ),
+        'layout-change' => array( 'title' => 'What a layout write unit changed: the operation, the layout (its draft, or the published layout after a publish), the changes as planned, the layout afterwards',
+            'required' => array( 'op', 'layout_id', 'identifier', 'status', 'changes' ),
+            'provides' => array( 'layout-ref' => array( 'layout_id' => 'layout_id' ), 'block-ref' => array( 'block_id' => 'block_id' ) ) ),
+        'rule-change' => array( 'title' => 'What a rule write unit changed: the operation, the rule, the changes as planned, the rule afterwards',
+            'required' => array( 'op', 'rule_id', 'changes' ),
+            'provides' => array( 'rule-ref' => array( 'rule_id' => 'rule_id' ), 'layout-ref' => array( 'layout_id' => 'layout_id' ) ) ),
         'search-index' => array( 'title' => 'The search engine, its indexing queue, and whether one object is indexed',
             'required' => array( 'engine', 'pending', 'object' ), 'provides' => array() ),
     );
@@ -101,6 +113,12 @@ final class tronUnitTypes
     public static function isList( string $t ): bool
     {
         return isset( self::LISTS[$t] );
+    }
+
+    /** Whether a type is what a write unit gives: a change (layout-change, rule-change). */
+    public static function isChange( string $t ): bool
+    {
+        return isset( self::VALUES[$t] ) && substr( $t, -7 ) === '-change';
     }
 
     public static function exists( string $t ): bool

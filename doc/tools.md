@@ -22,7 +22,7 @@ the schema are refused. Write tools are marked *write*; every other tool only re
 | `translation` | `translation_languages`, `translation_missing` | [programs/translation.md](programs/translation.md) |
 | `ini` | `ini_resolve`, `ini_diff`, `ini_list` | [units.md](units.md#catalog-wave-a-read) |
 | `tpl` | `tpl_resolve`, `tpl_lint`, `tpl_source` | [units.md](units.md#catalog-wave-a-read) |
-| `layout` | `layout_list`, `layout_read`, `layout_rule_list`, `layout_rule_resolve`, `layout_block_definitions` | [units.md](units.md#catalog-wave-a-read) |
+| `layout` | `layout_list`, `layout_read`, `layout_rule_list`, `layout_rule_resolve`, `layout_block_definitions`; `layout_create`, `layout_draft_create`, `layout_draft_publish`, `layout_draft_discard`, `layout_zone_link`, `layout_zone_unlink`, `layout_block_add`, `layout_block_update`, `layout_block_move`, `layout_block_remove`, `layout_rule_add`, `layout_rule_update`, `layout_rule_enable`, `layout_rule_disable`, `layout_rule_remove` (*write*, plan first) | [programs/layout.md](programs/layout.md), [units.md](units.md#catalog-wave-b-write) |
 | `role` | `role_describe`, `role_user_find` | [units.md](units.md#catalog-wave-a-read) |
 | `skill` | `skill_list`, `skill_packs`, `skill_show`, `skill_run`, `skill_validate`, `skill_draft` and `skill_fork` (*write*), plus every approved skill as a tool | [skills.md](skills.md) |
 | `system` | `system_catalog`, `system_coverage`, `system_fetch_describe`, `system_fetch_call`, `system_operator_eval`, `system_module_view_describe`, `system_module_view_read`, `system_console_command`, `system_cli_script`, `system_queue_job`, `system_queue_jobs` | [system-adapters.md](system-adapters.md), [api-coverage.md](api-coverage.md) |

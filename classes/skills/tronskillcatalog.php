@@ -17,7 +17,8 @@
  *
  * The state of a skill, from first to last check:
  *   refused     its pack breaks the standard (the reasons are listed; nothing of the pack is offered)
- *   parked      a unit it needs is not here (waiting for its wave), or it writes (waits for wave B's dry-run twin)
+ *   parked      a unit it needs is not here (waiting for its wave), or it writes other than in the planning step of a
+ *               wave B skill (its last step, a write unit with a dry run, which only plans)
  *   unproven    the harness has not proven this exact manifest (proof.json has no pass for its hash)
  *   failed      the harness ran it and it failed
  *   ready       proven; waits for a person to approve it in Setup > tron > Skills
@@ -223,13 +224,22 @@ final class tronSkillCatalog
                 if ( !$t )
                     $waits[$u] = isset( $unavailable[$u] ) ? $u . ' is not offered here: ' . $unavailable[$u] : 'waits for the unit ' . $u . ' (wave ' . $m->wave() . ')';
                 else if ( $t->write )
-                    $writes[] = $u;
+                {
+                    // a wave B skill may end in one write unit with a dry run: that step only plans (tronSkillRunner)
+                    $plan = $m->planStep();
+                    $only = $plan !== null && $plan['unit'] === $u && $t->hasDryRun();
+                    foreach ( (array)$m->data['steps'] as $st )
+                        if ( $st !== $plan && ( ( $st['unit'] ?? null ) === $u || ( $st['each_unit'] ?? null ) === $u ) )
+                            $only = false;
+                    if ( !$only )
+                        $writes[] = $u;
+                }
             }
         }
         if ( $waits )
             return array( 'state' => 'parked', 'reason' => implode( '; ', $waits ), 'waits' => array_keys( $waits ) );
         if ( $writes || in_array( $m->wave(), array( 'B', 'C', 'D', 'E' ), true ) && !$registry )
-            return array( 'state' => 'parked', 'reason' => $writes ? 'writes (' . implode( ', ', $writes ) . '): skills that write wait for wave B (dry run of the whole chain, approval of the plan)' : 'needs wave ' . $m->wave() );
+            return array( 'state' => 'parked', 'reason' => $writes ? 'writes (' . implode( ', ', $writes ) . '): a skill may only end in one write unit with a dry run, in wave B (it plans the change; tron_apply makes it)' : 'needs wave ' . $m->wave() );
         if ( !$proof )
             return array( 'state' => 'unproven', 'reason' => 'the harness has not proven this manifest (php extension/tron/bin/php/tron-skills.php harness)' );
         if ( ( $proof['result'] ?? '' ) !== 'pass' )

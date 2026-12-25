@@ -17,7 +17,8 @@ types (`in`) and the output type (`out`). Every unit:
   `[redacted]`, and text has tokens, `password=...` pairs and e-mail addresses masked;
 - declares its output schema (`outputSchema`, the schema of its output type), which the contract tests check.
 
-Wave A (this release) has read units only. Nothing a unit does changes the installation.
+Wave A has read units only: nothing they do changes the installation. Wave B adds write units (so far for
+Exponential Layouts), each with a computed dry run: see [Catalog (wave B: write)](#catalog-wave-b-write).
 
 ## Catalog (wave A: read)
 
@@ -48,6 +49,35 @@ Wave A (this release) has read units only. Nothing a unit does changes the insta
 
 `*` required. `class` filters take one identifier or a comma list (`article,blog_post`). `sort` is one of published,
 modified, name, priority, path; `order` asc or desc.
+
+## Catalog (wave B: write)
+
+A write unit changes one thing and runs only as a planned change: `tron_plan` (the dry run: changes, effects, a plan
+id), then `tron_apply` with the plan id and the same arguments; called directly it is refused. Its output type is a
+change type (`layout-change`, `rule-change`), and `tron_pipe` never runs it. Policy explayouts/edit (limited is
+fine) for all of them; details in [programs/layout.md](programs/layout.md).
+
+| Unit | MCP tool | In | Out | Arguments |
+|---|---|---|---|---|
+| `layout.create` | `layout_create` | none | `layout-change` | `identifier`*, `name`*, `layout_type`*, `shared` (false) |
+| `layout.draft_create` | `layout_draft_create` | `layout-ref` | `layout-change` | `layout_id` or `identifier` |
+| `layout.draft_publish` | `layout_draft_publish` | `layout-ref` | `layout-change` | `layout_id` or `identifier` |
+| `layout.draft_discard` | `layout_draft_discard` | `layout-ref` | `layout-change` | `layout_id` or `identifier` (*destructive*) |
+| `zone.link` | `layout_zone_link` | `layout-ref` | `layout-change` | layout, `zone`*, `shared_layout`* (identifier or id), `shared_zone` (same as zone) |
+| `zone.unlink` | `layout_zone_unlink` | `layout-ref` | `layout-change` | layout, `zone`* |
+| `block.add` | `layout_block_add` | `layout-ref` | `layout-change` | layout, `zone`*, `definition`*, `name`, `view_type`, `item_view_type`, `parameters`, `position` (last) |
+| `block.update` | `layout_block_update` | `block-ref` | `layout-change` | `block_id`*, `name`, `view_type`, `item_view_type`, `parameters` (`null` resets one) |
+| `block.move` | `layout_block_move` | `block-ref` | `layout-change` | `block_id`*, `zone` (same), `position` (last) |
+| `block.remove` | `layout_block_remove` | `block-ref` | `layout-change` | `block_id`* (*destructive*) |
+| `rule.add` | `layout_rule_add` | `layout-ref` | `rule-change` | layout, `targets`*, `conditions`, `priority` (above every rule), `enabled` (false) |
+| `rule.update` | `layout_rule_update` | `rule-ref` | `rule-change` | `rule_id`*, `layout`, `priority`, `targets`, `conditions` |
+| `rule.enable` | `layout_rule_enable` | `rule-ref` | `rule-change` | `rule_id`* |
+| `rule.disable` | `layout_rule_disable` | `rule-ref` | `rule-change` | `rule_id`* |
+| `rule.remove` | `layout_rule_remove` | `rule-ref` | `rule-change` | `rule_id`* (*destructive*) |
+
+`layout-change` gives `op`, `layout_id`, `identifier`, `status`, `changes` and the layout afterwards (provides
+`layout-ref`, and `block-ref` where a block was added); `rule-change` gives `op`, `rule_id`, `layout_id`, `enabled`,
+`changes` and the rule (provides `rule-ref`, `layout-ref`).
 
 ## Types
 
@@ -185,14 +215,17 @@ whether it fans out. The answer of a run lists per step the inputs, calls, reuse
 A program declares its units in its manifest (`"units"`, see above) and registers each one's tool as usual; the
 `tronUnitProgram` base class adds the unit line to the description and the output schema from the output type. The
 manifest is checked when the catalog reads it: the id is `area.name`, the tool belongs to the program, every input type
-is a ref type, the output type a value or list type. An output's required fields are listed per type in `tronUnitTypes`.
+is a ref type, the output type a value or list type. A write unit is declared with `"write": true` and must give a
+change type (a value type whose name ends in `-change`); a read unit never does. Its tool is registered with
+`tronUnitProgram::writeUnit()` and needs a computed plan (`plan`). An output's required fields are listed per type in
+`tronUnitTypes`.
 Tests: `tests/unit/UnitsTest.php` (fixtures in `tests/fixtures/units_sources.php`); in an installation
 `tests/kernel/units_live_run.php` and `tests/kernel/units_stdio_smoke.php`.
 
-## Planned (not in wave A)
+## Planned
 
-Write units with a dry run (wave B), data movers (wave C), recipes (wave D) and planning from expai (wave E) are
-described in [units-roadmap.md](units-roadmap.md). Their names are not fixed yet.
+The other write units of wave B (settings, templates, nodes, classes, roles), data movers (wave C), recipes (wave D)
+and planning from expai (wave E) are described in [units-roadmap.md](units-roadmap.md). Their names are not fixed yet.
 
 ---
 

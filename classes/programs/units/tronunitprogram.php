@@ -28,7 +28,7 @@ abstract class tronUnitProgram implements tronProgram
         {
             $why = $source instanceof tronUnitSource ? $source->reason() : 'no ' . $this->area() . ' source here (the units read through an Exponential installation)';
             foreach ( tronUnitCatalog::units() as $u )
-                if ( $u['program'] === $this->area() )
+                if ( $u['program'] === $this->area() && empty( $u['write'] ) )   // write units have sources of their own
                     $registry->unavailable( $u['tool'], $why );
             return;
         }
@@ -42,8 +42,8 @@ abstract class tronUnitProgram implements tronProgram
     protected function unit( tronRegistry $registry, string $id, array $d ): void
     {
         $u = tronUnitCatalog::byId( $id );
-        if ( !$u )
-            throw new LogicException( "The unit $id is not in the manifest" );
+        if ( !$u || !empty( $u['write'] ) )
+            throw new LogicException( "The unit $id is not a read unit of the manifest" );
         $d['name'] = $u['tool'];
         $d['title'] = $d['title'] ?? $id;
         $d['description'] = trim( (string)( $d['description'] ?? $u['summary'] ) ) . ' Unit ' . $id . ': ' . implode( ' | ', $u['in'] )
@@ -51,6 +51,25 @@ abstract class tronUnitProgram implements tronProgram
         $d['write'] = false;
         $d['outputSchema'] = tronUnitTypes::schema( $u['out'] );
         $registry->tool( tronTool::define( $d ) );
+    }
+
+    /**
+     * The declaration of a write unit's tool (wave B): $d is a tronTool::define() declaration without the name, with
+     * its own 'plan' and 'handler'; the description gets the unit line and the output schema comes from the unit's
+     * change type. The unit must be declared with "write": true in the manifest.
+     */
+    public static function writeUnit( string $id, array $d ): array
+    {
+        $u = tronUnitCatalog::byId( $id );
+        if ( !$u || empty( $u['write'] ) )
+            throw new LogicException( "The write unit $id is not in the manifest" );
+        $d['name'] = $u['tool'];
+        $d['title'] = $d['title'] ?? $id;
+        $d['description'] = trim( (string)( $d['description'] ?? $u['summary'] ) ) . ' Unit ' . $id . ': ' . implode( ' | ', $u['in'] )
+                          . ' -> ' . $u['out'] . ' (doc/units.md). Writes: only as a dry run first (tron_plan), then tron_apply with its plan id.';
+        $d['write'] = true;
+        $d['outputSchema'] = tronUnitTypes::schema( $u['out'] );
+        return $d;
     }
 
     /** limit/offset properties for a list unit. */

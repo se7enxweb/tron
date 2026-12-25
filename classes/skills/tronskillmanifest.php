@@ -488,6 +488,20 @@ final class tronSkillManifest
         return array_values( array_map( 'strval', (array)$this->data['requires']['units'] ) );
     }
 
+    /**
+     * The step of a wave B skill that plans a change (doc/skills.md, "Skills that plan a change"): its last step, when
+     * that is a plain unit step (not "each"), in a skill of wave B. Whether the unit really writes is the registry's
+     * to say; such a step runs as a dry run only and gives the plan, which the caller applies with tron_apply.
+     */
+    public function planStep(): ?array
+    {
+        if ( $this->wave() !== 'B' )
+            return null;
+        $steps = (array)( $this->data['steps'] ?? array() );
+        $last = end( $steps );
+        return is_array( $last ) && !isset( $last['op'] ) && is_string( $last['unit'] ?? null ) ? $last : null;
+    }
+
     public function wave(): string
     {
         return (string)( $this->data['requires']['wave'] ?? 'A' );

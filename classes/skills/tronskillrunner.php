@@ -11,8 +11,10 @@
  * itself: scope, policy, argument check, audit entry and redaction, each step on its own. So a skill can never do
  * more than its caller could do by hand, and the audit log and the activity journal show every step.
  *
- * In this release a skill runs read units only; a step on a write unit is refused (skills that write wait for wave B,
- * which dry-runs the whole chain and applies it after approval).
+ * A skill runs read units, and a skill of wave B may end in one write unit: that last step runs as a dry run only
+ * (tronServer::invoke() in the mode "dry-run": the same checks, audited as a dry run, nothing changed) and its value
+ * is the plan, with the tool and the arguments, which the caller reads and then applies with tron_apply. Any other
+ * step on a write unit is refused (a chain of writes waits for the dry run of the whole chain).
  */
 final class tronSkillRunner
 {
@@ -48,10 +50,11 @@ final class tronSkillRunner
                                        'user' => array( 'login' => $p->login, 'user_id' => $p->userId ) ) );
         $trace = array();
         $calls = 0;
-        $call = function ( string $unit, array $args, string $stepId ) use ( &$calls, $m ) {
+        $planStep = $m->planStep();
+        $call = function ( string $unit, array $args, string $stepId ) use ( &$calls, $m, $planStep ) {
             if ( ++$calls > 100 )
                 throw new tronToolError( "The skill {$m->name} stopped: more than 100 unit calls in one run" );
-            return $this->unit( $unit, $args, $stepId );
+            return $this->unit( $unit, $args, $stepId, $planStep !== null && $planStep['id'] === $stepId );
         };
         foreach ( $m->data['steps'] as $s )
         {
@@ -111,15 +114,29 @@ final class tronSkillRunner
         }
     }
 
-    /** One unit call as the session's user, through the server's checks. */
-    private function unit( string $unit, array $args, string $stepId )
+    /**
+     * One unit call as the session's user, through the server's checks. $plan: the planning step of a wave B skill,
+     * where a write unit runs as a dry run and answers its plan (plan_id, changes, effects ...) with tool and arguments.
+     */
+    private function unit( string $unit, array $args, string $stepId, bool $plan = false )
     {
         $args = array_filter( $args, function ( $v ) { return $v !== null; } );   // a parameter left out is an argument left out
         $tool = $this->server->registry()->findTool( $unit );
         if ( !$tool )
             throw new tronToolError( "Step $stepId: the unit $unit is not available here" );
         if ( $tool->write )
-            throw new tronToolError( "Step $stepId: the unit $unit writes; skills that write wait for wave B (dry run of the whole chain)" );
+        {
+            if ( !$plan )
+                throw new tronToolError( "Step $stepId: the unit $unit writes; only the last step of a wave B skill may, and only as a dry run" );
+            if ( !$tool->hasDryRun() || !method_exists( $this->server, 'invoke' ) )
+                throw new tronToolError( "Step $stepId: the unit $unit has no dry run, so no skill runs it" );
+            $o = $this->server->invoke( $tool, $args, $this->session, 'dry-run' );
+            if ( !$o['ok'] )
+                throw new tronToolError( "Step $stepId ($unit, dry run): " . $o['error'] );
+            $value = json_decode( tronServer::encode( $o['value'] ), true );
+            $counts = array();
+            return self::redact( array( 'tool' => $unit, 'arguments' => $args ) + (array)$value, $counts );
+        }
         $o = tronSkillProgram::invoke( $this->server, $tool, $args, $this->session );
         if ( !$o['ok'] )
             throw new tronToolError( "Step $stepId ($unit): " . $o['error'] );

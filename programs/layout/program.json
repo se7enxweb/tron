@@ -1,14 +1,30 @@
 {
     "name": "layout",
     "class": "tronUnitsLayoutProgram",
-    "version": "0.0.0.22",
+    "version": "0.0.0.23",
     "title": "Exponential Layouts units",
-    "description": "Read units for Exponential Layouts: layouts with zones and blocks (linked zones resolved), rules, which layout a page gets, the block types.",
+    "description": "Exponential Layouts: read units (layouts with zones and blocks, linked zones resolved, rules, which layout a page gets, the block types) and write units that build layouts the way the layout editor does: a new layout or a draft of a published one, zones linked to a shared layout, blocks added, changed, moved and removed on the draft, the draft published or discarded, rules added, changed, enabled, disabled and removed. Every write is a dry run first, then applied with its plan id.",
     "units": [
         { "id": "layout.list", "tool": "layout_list", "in": [ "none" ], "out": "layout[]", "summary": "The layouts, shared ones marked" },
         { "id": "layout.read", "tool": "layout_read", "in": [ "layout-ref" ], "out": "layout", "summary": "One layout: zones, blocks, linked zones and the shared layout they come from" },
         { "id": "rule.list", "tool": "layout_rule_list", "in": [ "none", "layout-ref" ], "out": "rule[]", "summary": "The layout rules in the order the resolver tries them" },
         { "id": "rule.resolve", "tool": "layout_rule_resolve", "in": [ "path-ref", "node-ref" ], "out": "rule-trace", "summary": "Which layout a page or node gets, and every rule tried" },
-        { "id": "block.definitions", "tool": "layout_block_definitions", "in": [ "none" ], "out": "block-definition[]", "summary": "The block types of explayouts.ini" }
+        { "id": "block.definitions", "tool": "layout_block_definitions", "in": [ "none" ], "out": "block-definition[]", "summary": "The block types of explayouts.ini" },
+
+        { "id": "layout.create", "tool": "layout_create", "in": [ "none" ], "out": "layout-change", "write": true, "summary": "A new layout of a layout type, as a draft with the type's zones" },
+        { "id": "layout.draft_create", "tool": "layout_draft_create", "in": [ "layout-ref" ], "out": "layout-change", "write": true, "summary": "A draft of a published layout, a copy of its zones and blocks" },
+        { "id": "layout.draft_publish", "tool": "layout_draft_publish", "in": [ "layout-ref" ], "out": "layout-change", "write": true, "summary": "The draft becomes the published layout" },
+        { "id": "layout.draft_discard", "tool": "layout_draft_discard", "in": [ "layout-ref" ], "out": "layout-change", "write": true, "summary": "The draft is removed; a layout never published goes with it" },
+        { "id": "zone.link", "tool": "layout_zone_link", "in": [ "layout-ref" ], "out": "layout-change", "write": true, "summary": "A zone of the draft shows the blocks of a shared layout's zone" },
+        { "id": "zone.unlink", "tool": "layout_zone_unlink", "in": [ "layout-ref" ], "out": "layout-change", "write": true, "summary": "A linked zone of the draft shows its own blocks again" },
+        { "id": "block.add", "tool": "layout_block_add", "in": [ "layout-ref" ], "out": "layout-change", "write": true, "summary": "A block added to a zone of the draft: block type, view type, parameters checked against the block type" },
+        { "id": "block.update", "tool": "layout_block_update", "in": [ "block-ref" ], "out": "layout-change", "write": true, "summary": "A block of the draft changed: name, view type, item view type, parameters" },
+        { "id": "block.move", "tool": "layout_block_move", "in": [ "block-ref" ], "out": "layout-change", "write": true, "summary": "A block of the draft moved to another position or zone" },
+        { "id": "block.remove", "tool": "layout_block_remove", "in": [ "block-ref" ], "out": "layout-change", "write": true, "summary": "A block of the draft removed, with its child blocks and collections" },
+        { "id": "rule.add", "tool": "layout_rule_add", "in": [ "layout-ref" ], "out": "rule-change", "write": true, "summary": "A rule that gives pages a published layout: targets, conditions, priority; disabled unless asked" },
+        { "id": "rule.update", "tool": "layout_rule_update", "in": [ "rule-ref" ], "out": "rule-change", "write": true, "summary": "A rule changed: its layout, priority, targets or conditions" },
+        { "id": "rule.enable", "tool": "layout_rule_enable", "in": [ "rule-ref" ], "out": "rule-change", "write": true, "summary": "A disabled rule enabled: the resolver tries it from now on" },
+        { "id": "rule.disable", "tool": "layout_rule_disable", "in": [ "rule-ref" ], "out": "rule-change", "write": true, "summary": "An enabled rule disabled: the resolver passes it over" },
+        { "id": "rule.remove", "tool": "layout_rule_remove", "in": [ "rule-ref" ], "out": "rule-change", "write": true, "summary": "A rule removed with its targets and conditions" }
     ]
 }

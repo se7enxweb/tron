@@ -25,7 +25,7 @@ the concept, the lifecycle and the tools; [skill-packs/](skill-packs/) describes
 | State | Meaning | What moves it on |
 |---|---|---|
 | `refused` | its pack breaks the standard; the reasons are listed and nothing of the pack is offered | fix the pack |
-| `parked` | a unit it runs is not here (it waits for that unit's wave), or it writes (skills that write wait for wave B) | the unit lands |
+| `parked` | a unit it runs is not here (it waits for that unit's wave), or it writes other than in the planning step of a wave B skill | the unit lands |
 | `unproven` | the harness has not proven exactly this manifest | `tron-skills.php harness` |
 | `failed` | the harness ran it and it failed (the reason is kept in proof.json) | fix the skill |
 | `ready` | proven, waiting for a person to approve it | Approve in Setup > tron > Skills |
@@ -124,6 +124,15 @@ A minimal skill (the worked example of [extension-conventions.md](extension-conv
 
 A whole-value reference keeps its type (a list stays a list). A parameter left out is an argument left out: the unit
 uses its own default.
+
+### Skills that plan a change (wave B)
+
+A skill with `"wave": "B"` may end in one write unit that has a dry run. That last step runs as a dry run only
+(audited as one, nothing changed) and its value is the plan: `tool`, `arguments`, `plan_id`, `expires`, `changes`,
+`effects`. The skill answers it; the caller reads it and applies exactly those arguments with
+`tron_apply { plan_id, tool, arguments }`, as the same user. The unit's own checks and policies decide the dry run, so a
+skill plans nothing its caller could not plan by hand. Any other step on a write unit is refused. Example: the pack
+[layouts-and-blocks](skill-packs/layouts-and-blocks.md) (`layout.new`, `layout.block-add`, `layout.publish` ...).
 
 ### Steps
 
@@ -244,7 +253,7 @@ Exponential Tron ships these packs (counts per state are in Setup > tron > Skill
 | [i18n](skill-packs/i18n.md) | `i18n.` | languages per siteaccess and translations |
 | [ini-and-settings](skill-packs/ini-and-settings.md) | `ini.` | where a setting is set, siteaccess comparisons |
 | [site-audit](skill-packs/site-audit.md) | `audit.` | settings checks with a verdict, production readiness |
-| [layouts-and-blocks](skill-packs/layouts-and-blocks.md) | `layout.` | Exponential Layouts: layouts, zones, blocks, rules |
+| [layouts-and-blocks](skill-packs/layouts-and-blocks.md) | `layout.` | Exponential Layouts: layouts, zones, blocks, rules; plans that build a layout (wave B) |
 | [templates-and-overrides](skill-packs/templates-and-overrides.md) | `tpl.` | which template renders what, lint, source |
 | [users-and-roles](skill-packs/users-and-roles.md) | `role.` | access reviews |
 | [ops-reports](skill-packs/ops-reports.md) | `ops.` | Exponential Tron itself |

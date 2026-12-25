@@ -1,0 +1,123 @@
+{
+    "name": "layout.new",
+    "title": "Plan a new layout",
+    "purpose": "Plans a new layout of a layout type as a draft, with the zones of its type and no blocks; apply the plan with tron_apply.",
+    "version": "0.0.0.1",
+    "author": "7x",
+    "license": "GPL-2.0-or-later",
+    "tags": [
+        "layouts",
+        "create"
+    ],
+    "use_case": "Starting a landing page",
+    "parameters": {
+        "identifier": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_]{0,99}$",
+            "description": "The layout identifier.",
+            "examples": [
+                "spring_sale"
+            ],
+            "option": "--layout"
+        },
+        "name": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "The layout's name in the editor.",
+            "examples": [
+                "Spring sale"
+            ],
+            "option": "--name",
+            "short": "-n"
+        },
+        "layout_type": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]{1,100}$",
+            "default": "layout_2",
+            "description": "A layout type (explayouts.ini [LayoutType_*]).",
+            "examples": [
+                "layout_2"
+            ],
+            "option": "--type",
+            "short": "-t"
+        }
+    },
+    "requires": {
+        "tron": "0.0.0.23",
+        "units": [
+            "layout_create"
+        ],
+        "programs": [
+            "layout"
+        ],
+        "wave": "B"
+    },
+    "steps": [
+        {
+            "id": "plan",
+            "unit": "layout_create",
+            "args": {
+                "identifier": "$param.identifier",
+                "name": "$param.name",
+                "layout_type": "$param.layout_type"
+            }
+        }
+    ],
+    "output": {
+        "value": {
+            "tool": "$steps.plan.tool",
+            "plan_id": "$steps.plan.plan_id",
+            "expires": "$steps.plan.expires",
+            "changes": "$steps.plan.changes",
+            "effects": "$steps.plan.effects",
+            "arguments": "$steps.plan.arguments"
+        },
+        "schema": {
+            "type": "object",
+            "required": [
+                "tool",
+                "plan_id",
+                "changes",
+                "effects",
+                "arguments"
+            ],
+            "properties": {
+                "tool": {
+                    "type": "string"
+                },
+                "plan_id": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "expires": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "changes": {
+                    "type": "array"
+                },
+                "effects": {
+                    "type": "array"
+                },
+                "arguments": {
+                    "type": "object"
+                }
+            }
+        }
+    },
+    "examples": [
+        {
+            "title": "A landing page on layout_2",
+            "params": {
+                "identifier": "spring_sale",
+                "name": "Spring sale",
+                "layout_type": "layout_2"
+            }
+        }
+    ],
+    "notes": "Plans the change only: the answer is a dry run (tron_plan) with its plan id. Read the changes and effects, then apply exactly those arguments with tron_apply { plan_id, tool, arguments }."
+}
