@@ -12,7 +12,7 @@
  * tronDbException instead of an error page; the standard handling is restored after each statement (a persistent
  * Velocity worker keeps the connection for the next request).
  */
-final class tronDbKernel implements tronDb
+final class tronDbKernel implements tronDb, tronDbSchemaCreator
 {
     /** @var object eZDBInterface */ private $db;
     /** @var bool[] one entry per open begin(): true when it is a savepoint */ private $levels = array();
@@ -45,6 +45,8 @@ final class tronDbKernel implements tronDb
         foreach ( $cols as $c )
             self::checkIdentifier( $c );
         $this->execute( 'INSERT INTO ' . $table . ' (' . implode( ', ', $cols ) . ') VALUES (:' . implode( ', :', $cols ) . ')', $row );
+        if ( isset( $row['id'] ) && (int)$row['id'] > 0 )
+            return (int)$row['id'];         // the row brought its id (a table without a generated one)
         $id = $this->db->lastSerialID( $table, 'id' );
         if ( !$id )
             throw new tronDbException( "No id after the insert into $table" );
@@ -61,7 +63,9 @@ final class tronDbKernel implements tronDb
         $open = method_exists( $this->db, 'transactionCounter' ) ? (int)$this->db->transactionCounter() > 0 : (bool)$this->levels;
         if ( $open )
         {
-            $this->execute( 'SAVEPOINT tron_sp' . ( count( $this->levels ) + 1 ) );
+            $sql = self::savepointStatement( $this->driver(), 'set', 'tron_sp' . ( count( $this->levels ) + 1 ) );
+            if ( $sql !== '' )
+                $this->execute( $sql );
             $this->levels[] = true;
         }
         else
@@ -75,7 +79,11 @@ final class tronDbKernel implements tronDb
     {
         $savepoint = $this->levels ? array_pop( $this->levels ) : false;
         if ( $savepoint )
-            $this->execute( 'RELEASE SAVEPOINT tron_sp' . ( count( $this->levels ) + 1 ) );
+        {
+            $sql = self::savepointStatement( $this->driver(), 'release', 'tron_sp' . ( count( $this->levels ) + 1 ) );
+            if ( $sql !== '' )
+                $this->execute( $sql );
+        }
         else
             $this->db->commit();
     }
@@ -86,17 +94,119 @@ final class tronDbKernel implements tronDb
         if ( $savepoint )
         {
             $sp = 'tron_sp' . ( count( $this->levels ) + 1 );
-            $this->execute( 'ROLLBACK TO SAVEPOINT ' . $sp );
-            $this->execute( 'RELEASE SAVEPOINT ' . $sp );
+            foreach ( array( 'rollback', 'release' ) as $step )
+            {
+                $sql = self::savepointStatement( $this->driver(), $step, $sp );
+                if ( $sql !== '' )
+                    $this->execute( $sql );
+            }
         }
         else
             $this->db->rollback();
     }
 
+    /**
+     * The savepoint statement of an engine: set, rollback or release; '' where the engine has no such statement
+     * (Oracle and SQL Server release a savepoint with the transaction; MongoDB writes stand alone, see capabilities()).
+     */
+    public static function savepointStatement( string $driver, string $step, string $name ): string
+    {
+        switch ( $driver )
+        {
+            case 'mysql':
+            case 'pgsql':
+            case 'sqlite':
+                return array( 'set' => 'SAVEPOINT ', 'rollback' => 'ROLLBACK TO SAVEPOINT ', 'release' => 'RELEASE SAVEPOINT ' )[$step] . $name;
+            case 'oracle':
+                return $step === 'release' ? '' : array( 'set' => 'SAVEPOINT ', 'rollback' => 'ROLLBACK TO SAVEPOINT ' )[$step] . $name;
+            case 'sqlserver':
+                return $step === 'release' ? '' : array( 'set' => 'SAVE TRANSACTION ', 'rollback' => 'ROLLBACK TRANSACTION ' )[$step] . $name;
+        }
+        return '';
+    }
+
+    /**
+     * What the engine does for tron, for tron_status and the compatibility table: transactions (all writes of a
+     * change together, or each write on its own), and the schema handler that installs share/db_schema.dba.
+     */
+    public function capabilities(): array
+    {
+        $driver = $this->driver();
+        $tx = $this->transactional() ? 'yes' : 'none: each write stands alone (the driver auto-commits); a dry run writes its rows back';
+        return array( 'engine' => $driver, 'transactions' => $tx, 'schema_handler' => $this->hasSchemaHandler() ? get_class( $this->schemaHandler( array() ) ) : 'none' );
+    }
+
+    /**
+     * Whether a rollback undoes the writes since begin(). The document databases the kernel drives (MongoDB and the
+     * MongoDB wire databases, CouchDB, Couchbase, Cassandra ...) auto-commit every write; tronPlanner then writes a dry
+     * run's rows back itself (tronRowDiff::undo()).
+     */
+    public function transactional(): bool
+    {
+        return !in_array( $this->driver(), array( 'mongo', 'couchdb', 'couchbase', 'cassandra', 'scylladb', 'neo4j', 'neptune', 'arangodb', 'surrealdb', 'clickhouse' ), true );
+    }
+
+    public function hasSchemaHandler(): bool
+    {
+        return class_exists( 'eZDbSchema' ) && is_object( $this->schemaHandler( array() ) );
+    }
+
+    public function createTables( array $schema ): void
+    {
+        $handler = $this->schemaHandler( $schema );
+        if ( !is_object( $handler ) )
+            throw new tronDbException( "No schema handler for the engine '" . $this->driver() . "' (dbschema.ini [SchemaSettings] SchemaHandlerClasses)" );
+        $params = array( 'schema' => true, 'data' => false );
+        if ( $this->driver() === 'mysql' )
+            $params['table_type'] = 'innodb';
+        $ok = $this->guarded( function () use ( $handler, $params ) { return $handler->insertSchema( $params ); }, 'CREATE TABLE (schema handler ' . get_class( $handler ) . ')' );
+        if ( !$ok )
+            throw new tronDbException( 'The schema handler ' . get_class( $handler ) . ' could not create ' . implode( ', ', array_diff( array_keys( $schema ), array( '_info' ) ) ) . ' (the kernel error log has the statement and the reason)' );
+    }
+
+    public function schemaStatements( array $schema ): array
+    {
+        $handler = $this->schemaHandler( $schema );
+        if ( !is_object( $handler ) )
+            return array();
+        $local = $schema;
+        if ( method_exists( $handler, 'transformSchema' ) && ( $local['_info']['format'] ?? '' ) === 'generic' )
+            $handler->transformSchema( $local, true );
+        $out = array();
+        foreach ( $local as $table => $def )
+        {
+            if ( $table === '_info' )
+                continue;
+            $list = $handler->generateTableSQLList( $table, $def, array(), false );
+            if ( is_array( $list ) && $list )
+            {
+                foreach ( $list as $st )
+                    $out[] = rtrim( trim( (string)$st ), ';' );
+            }
+            else
+                $out[] = "-- $table: " . count( $def['fields'] ?? array() ) . ' fields, indexes ' . implode( ', ', array_keys( $def['indexes'] ?? array() ) ) . ' (created by ' . get_class( $handler ) . ')';
+        }
+        return $out;
+    }
+
+    /** @return object|false the kernel's schema handler for this connection, holding $schema */
+    private function schemaHandler( array $schema )
+    {
+        if ( !class_exists( 'eZDbSchema' ) )
+            return false;
+        $params = array( 'instance' => $this->db, 'type' => strtolower( (string)$this->db->databaseName() ) );
+        if ( $schema )
+            $params['schema'] = $schema;
+        return eZDbSchema::instance( $params );
+    }
+
     public function driver(): string
     {
         $name = (string)$this->db->databaseName();
-        $map = array( 'mysql' => 'mysql', 'mysqli' => 'mysql', 'postgresql' => 'pgsql', 'sqlite' => 'sqlite', 'sqlite3' => 'sqlite' );
+        $map = array( 'mysql' => 'mysql', 'mysqli' => 'mysql', 'postgresql' => 'pgsql', 'sqlite' => 'sqlite', 'sqlite3' => 'sqlite',
+                      'oracle' => 'oracle', 'ezoracle' => 'oracle', 'oci8' => 'oracle', 'sqlserver' => 'sqlserver', 'mssql' => 'sqlserver',
+                      'mongo' => 'mongo', 'mongodb' => 'mongo' );
+        $name = strtolower( $name );
         return $map[$name] ?? $name;
     }
 
@@ -107,13 +217,29 @@ final class tronDbKernel implements tronDb
     public function tableExists( string $table ): bool
     {
         self::checkIdentifier( $table );
-        $q = self::tableExistsQuery( $this->driver() );
-        if ( $q === null )
+        $driver = $this->driver();
+        $q = self::tableExistsQuery( $driver );
+        if ( $q !== null )
+            return count( $this->select( $q, array( 't' => $table ) ) ) > 0;
+        // MongoDB: the collection itself (the driver counts a table declared in a .dba as present before its first
+        // write, but the schema handler has to create the indexes - the unique ones among them - first)
+        if ( $driver === 'mongo' && method_exists( $this->db, 'listCollectionNames' ) )
+            return in_array( $table, (array)$this->db->listCollectionNames(), true );
+        // Oracle, SQL Server and the other engines: the driver's own catalogue, names compared without case (Oracle
+        // keeps unquoted names in upper case)
+        if ( method_exists( $this->db, 'tableExistsInSchema' ) )
         {
-            $list = $this->db->eZTableList();
-            return is_array( $list ) && isset( $list[$table] );
+            $answer = $this->db->tableExistsInSchema( $table );
+            if ( is_bool( $answer ) )
+                return $answer;
         }
-        return count( $this->select( $q, array( 't' => $table ) ) ) > 0;
+        $list = method_exists( $this->db, 'relationList' ) ? $this->db->relationList() : array();
+        $names = array();
+        foreach ( (array)$list as $k => $v )
+            $names[] = strtolower( is_string( $v ) ? $v : (string)$k );
+        foreach ( array_keys( (array)$this->db->eZTableList() ) as $k )
+            $names[] = strtolower( (string)$k );
+        return in_array( strtolower( $table ), $names, true );
     }
 
     /** The catalog query (one :t placeholder) that returns a row when the table exists, or null for other engines. */

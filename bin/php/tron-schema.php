@@ -1,11 +1,15 @@
 #!/usr/bin/env php
 <?php
 /**
- * Prints or writes tron's schema SQL, without an installation:
+ * tron's engine-neutral schema (share/db_schema.dba), without an installation:
  *
- *   php bin/php/tron-schema.php mysql|pgsql|sqlite     print one engine's SQL
- *   php bin/php/tron-schema.php --write                (re)write sql/{mysql,postgresql,sqlite}/schema.sql
- *   php bin/php/tron-schema.php --check                PASS when the files equal tronSchema, FAIL otherwise
+ *   php bin/php/tron-schema.php --write                (re)write share/db_schema.dba from tronSchema::tables()
+ *   php bin/php/tron-schema.php --check                PASS when the file equals tronSchema, FAIL otherwise
+ *   php bin/php/tron-schema.php mysql|pgsql|sqlite     print tron's own CREATE statements for one engine
+ *
+ * On an installation `php extension/tron/bin/php/tron.php install` creates the tables through the kernel's schema
+ * layer, on every engine it has a handler for (MySQL, MariaDB, PostgreSQL, SQLite, Oracle, SQL Server, MongoDB ...);
+ * `tron.php install --dry-run` prints what that engine's handler would run.
  *
  * @copyright Copyright (C) 1998 - 2026 Exponential Foundation and 7x; All rights reserved.
  * @license GNU General Public License v2.0 (or any later version)
@@ -14,41 +18,32 @@
 
 require_once dirname( __DIR__, 2 ) . '/autoload.php';
 
-$root = dirname( __DIR__, 2 );
-$map = array( 'mysql' => 'mysql', 'pgsql' => 'postgresql', 'sqlite' => 'sqlite' );
 $arg = $argv[1] ?? '';
 
-if ( isset( $map[$arg] ) )
+if ( tronSchema::supports( $arg ) )
 {
     echo tronSchema::sql( $arg );
     exit( 0 );
 }
 if ( $arg === '--write' || $arg === '--check' )
 {
-    $stale = array();
-    foreach ( $map as $driver => $dir )
+    $file = tronSchema::dbaPath();
+    $text = tronSchema::dbaText();
+    if ( (string)@file_get_contents( $file ) === $text )
     {
-        $file = "$root/sql/$dir/schema.sql";
-        $sql = tronSchema::sql( $driver );
-        if ( (string)@file_get_contents( $file ) === $sql )
-            continue;
-        if ( $arg === '--check' )
-        {
-            $stale[] = $file;
-            continue;
-        }
-        if ( !is_dir( dirname( $file ) ) )
-            mkdir( dirname( $file ), 0775, true );
-        file_put_contents( $file, $sql );
-        echo "wrote $file\n";
+        echo "PASS\n";
+        exit( 0 );
     }
-    if ( $stale )
+    if ( $arg === '--check' )
     {
-        fwrite( STDERR, 'FAIL: stale: ' . implode( ', ', $stale ) . "\n" );
+        fwrite( STDERR, "FAIL: stale: $file (php bin/php/tron-schema.php --write)\n" );
         exit( 1 );
     }
-    echo "PASS\n";
+    if ( !is_dir( dirname( $file ) ) )
+        mkdir( dirname( $file ), 0775, true );
+    file_put_contents( $file, $text );
+    echo "wrote $file\nPASS\n";
     exit( 0 );
 }
-fwrite( STDERR, "usage: tron-schema.php mysql|pgsql|sqlite|--write|--check\n" );
+fwrite( STDERR, "usage: tron-schema.php --write|--check|mysql|pgsql|sqlite\n" );
 exit( 2 );

@@ -48,49 +48,18 @@ final class tronSkillStore
         );
     }
 
-    /** Creates the tables that are missing. @return array table => created|present */
+    /** Creates the tables that are missing, through tronSchema (the kernel's schema layer on an installation). @return array table => created|present */
     public function install(): array
     {
-        $report = array();
-        foreach ( self::tables() as $table => $def )
-        {
-            if ( $this->db->tableExists( $table ) )
-            {
-                $report[$table] = 'present';
-                continue;
-            }
-            foreach ( self::createStatements( $table, $def, $this->db->driver() ) as $st )
-                $this->db->execute( $st );
-            $report[$table] = 'created';
-        }
+        $report = tronSchema::install( $this->db, array_keys( self::tables() ) );
         $this->ready = true;
         return $report;
     }
 
-    /** The statements tron's schema generator would write (same column types as tronSchema). */
+    /** The statements tron's own generator writes for one of these tables (mysql, pgsql, sqlite). */
     public static function createStatements( string $table, array $def, string $driver ): array
     {
-        $cols = array();
-        foreach ( $def['columns'] as $name => $type )
-        {
-            if ( $type === 'serial' )
-                $t = $driver === 'mysql' ? 'INT NOT NULL AUTO_INCREMENT PRIMARY KEY' : ( $driver === 'pgsql' ? 'SERIAL PRIMARY KEY' : 'INTEGER PRIMARY KEY AUTOINCREMENT' );
-            else if ( $type === 'int' )
-                $t = ( $driver === 'mysql' ? 'INT' : 'INTEGER' ) . ' NOT NULL DEFAULT 0';
-            else if ( $type === 'bigint' )
-                $t = ( $driver === 'sqlite' ? 'INTEGER' : 'BIGINT' ) . ' NOT NULL DEFAULT 0';
-            else if ( $type === 'text' )
-                $t = $driver === 'mysql' ? 'MEDIUMTEXT' : 'TEXT';
-            else
-                $t = 'VARCHAR(' . (int)substr( $type, 7 ) . ") NOT NULL DEFAULT ''";
-            $cols[] = '  ' . $name . ' ' . $t;
-        }
-        $out = array( 'CREATE TABLE ' . $table . " (\n" . implode( ",\n", $cols ) . "\n)" . ( $driver === 'mysql' ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4' : '' ) );
-        foreach ( (array)( $def['unique'] ?? array() ) as $idx => $icols )
-            $out[] = 'CREATE UNIQUE INDEX ' . $idx . ' ON ' . $table . ' (' . implode( ', ', $icols ) . ')';
-        foreach ( (array)( $def['index'] ?? array() ) as $idx => $icols )
-            $out[] = 'CREATE INDEX ' . $idx . ' ON ' . $table . ' (' . implode( ', ', $icols ) . ')';
-        return $out;
+        return tronSchema::createStatements( $table, $driver );
     }
 
     private function ensure(): void
@@ -171,7 +140,7 @@ final class tronSkillStore
     {
         $m = tronSkillManifest::fromArray( $manifest, 'draft' );
         $this->ensure();
-        $have = $this->db->select( "SELECT * FROM tron_skill WHERE name = :n AND hash = :h AND manifest <> '' ORDER BY id DESC", array( 'n' => $m->name, 'h' => $m->hash() ), 1 );
+        $have = self::withManifest( $this->db->select( 'SELECT * FROM tron_skill WHERE name = :n AND hash = :h ORDER BY id DESC', array( 'n' => $m->name, 'h' => $m->hash() ) ) );
         if ( $have )
             return $have[0];
         $now = $this->now();
@@ -185,7 +154,7 @@ final class tronSkillStore
     public function draftById( int $id ): ?array
     {
         $this->ensure();
-        $r = $this->db->select( "SELECT * FROM tron_skill WHERE id = :id AND manifest <> ''", array( 'id' => $id ), 1 );
+        $r = self::withManifest( $this->db->select( 'SELECT * FROM tron_skill WHERE id = :id', array( 'id' => $id ), 1 ) );
         return $r ? $r[0] : null;
     }
 
@@ -206,7 +175,7 @@ final class tronSkillStore
     public function drafts( int $limit = 200 ): array
     {
         $this->ensure();
-        return $this->db->select( "SELECT * FROM tron_skill WHERE manifest <> '' ORDER BY changed DESC, id DESC", array(), $limit );
+        return array_slice( self::withManifest( $this->db->select( 'SELECT * FROM tron_skill ORDER BY changed DESC, id DESC' ) ), 0, max( 1, $limit ) );
     }
 
     /** @return tronSkillManifest[] name => the approved drafts and forks (they are live like a pack's skills) */
@@ -214,7 +183,7 @@ final class tronSkillStore
     {
         $this->ensure();
         $out = array();
-        foreach ( $this->db->select( "SELECT * FROM tron_skill WHERE manifest <> '' AND state = 'approved' ORDER BY changed, id" ) as $r )
+        foreach ( self::withManifest( $this->db->select( "SELECT * FROM tron_skill WHERE state = 'approved' ORDER BY changed, id" ) ) as $r )
         {
             try
             {
@@ -227,6 +196,15 @@ final class tronSkillStore
             }
         }
         return $out;
+    }
+
+    /**
+     * The rows that carry a manifest (drafts and forks; approvals and revocations carry none). Filtered here, not in
+     * SQL: the manifest is a CLOB on Oracle, which takes no comparison, and Oracle stores the empty text as NULL.
+     */
+    private static function withManifest( array $rows ): array
+    {
+        return array_values( array_filter( $rows, function ( $r ) { return (string)( $r['manifest'] ?? '' ) !== ''; } ) );
     }
 
     /** @return array[] the history of a name: every row, newest first */

@@ -113,16 +113,21 @@ try
 
         case 'install':
             $db = tronKernel::db();
-            if ( !tronSchema::supports( $db->driver() ) )
-                $finish( 1, 'FAIL: tron has no schema for the engine ' . $db->driver() . ' yet' );
+            if ( !tronSchema::supports( $db->driver() ) && !( $db instanceof tronDbSchemaCreator && $db->hasSchemaHandler() ) )
+                $finish( 1, 'FAIL: tron: the engine ' . $db->driver() . ' has no schema handler (dbschema.ini [SchemaSettings] SchemaHandlerClasses)' );
             if ( $options['dry-run'] )
             {
-                foreach ( tronSchema::missing( $db ) as $t )
-                    $out( implode( ";\n", tronSchema::createStatements( $t, $db->driver() ) ) . ";\n" );
+                foreach ( tronSchema::plan( $db ) as $st )
+                    $out( $st . ";" );
                 $finish( 0, 'PASS: dry run, nothing changed' );
             }
             foreach ( tronSchema::install( $db ) as $t => $state )
                 $out( sprintf( '%-22s %s', $t, $state ) );
+            if ( $db instanceof tronDbKernel )
+            {
+                $cap = $db->capabilities();
+                $out( "engine {$cap['engine']}, schema handler {$cap['schema_handler']}, transactions {$cap['transactions']}" );
+            }
             $finish( 0, 'PASS: tron tables present' );
             break;
 
@@ -136,6 +141,12 @@ try
                 $out( "  not registered: $n ($why)" );
             $missing = tronSchema::missing( tronKernel::db() );
             $out( '  tables: ' . ( $missing ? 'missing ' . implode( ', ', $missing ) : 'all present' ) );
+            $statusDb = tronKernel::db();
+            if ( $statusDb instanceof tronDbKernel )
+            {
+                $cap = $statusDb->capabilities();
+                $out( "  database: {$cap['engine']}, schema handler {$cap['schema_handler']}, transactions {$cap['transactions']}" );
+            }
             $endpointErrors = array();
             foreach ( tronEndpoint::all( $settings, $endpointErrors ) as $e )
             {
