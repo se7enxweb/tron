@@ -71,6 +71,16 @@ jobs:
           coverage: none
           tools: composer:v2
 
+      - name: Microsoft ODBC Driver 18 (sqlsrv needs it)
+        if: matrix.engine == 'sqlserver'
+        run: |
+          if ! dpkg -s msodbcsql18 >/dev/null 2>&1; then
+            curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | sudo gpg --dearmor -o /usr/share/keyrings/microsoft-prod.gpg
+            echo "deb [arch=amd64 signed-by=/usr/share/keyrings/microsoft-prod.gpg] https://packages.microsoft.com/ubuntu/$(lsb_release -rs)/prod $(lsb_release -cs) main" | sudo tee /etc/apt/sources.list.d/mssql-release.list
+            sudo apt-get update -q
+            sudo ACCEPT_EULA=Y apt-get install -y -q msodbcsql18 unixodbc
+          fi
+
       - name: Install the kernel's dependencies
         working-directory: kernel
         run: |
@@ -97,12 +107,20 @@ jobs:
             echo '[ExtensionSettings]'
             [ "${{ matrix.engine }}" = oracle ] && echo 'ActiveExtensions[]=ezoracle'
             echo 'ActiveExtensions[]=tron'
+            if [ "${{ matrix.engine }}" = oracle ]; then
+              # named here too, so a command-line run finds the extension's handler whatever the load order
+              echo '[DatabaseSettings]'
+              echo 'ImplementationAlias[oracle]=eZOracleDB'
+            fi
             echo '[SQLServerSettings]'
             echo 'Encrypt=yes'
             echo 'TrustServerCertificate=enabled'
             echo '*/ ?>'
           } > settings/override/site.ini.append.php
           printf '<?php /* #?ini charset="utf-8"?\n[ManualSettings]\nBuildOnInstall=disabled\n*/ ?>\n' > settings/override/exphelp.ini.append.php
+          if [ "${{ matrix.engine }}" = oracle ]; then
+            printf '<?php /* #?ini charset="utf-8"?\n[SchemaSettings]\nSchemaPaths[oracle]=extension/ezoracle/ezdb/dbms-schema/ezoracleschema.php\nSchemaHandlerClasses[oracle]=eZOracleSchema\n*/ ?>\n' > settings/override/dbschema.ini.append.php
+          fi
           php bin/php/ezpgenerateautoloads.php -e
 
       - name: Wait for the database

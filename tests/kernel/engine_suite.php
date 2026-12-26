@@ -97,6 +97,9 @@ $drop = function ( array $list ) use ( $ezdb, $driver, $db )
             continue;
         }
         $db->execute( 'DROP TABLE ' . $t . ( $driver === 'oracle' ? ' CASCADE CONSTRAINTS PURGE' : '' ) );
+        // the schema layer's sequence for the id on PostgreSQL is a relation of its own: a new table counts from 1 again
+        if ( $driver === 'pgsql' )
+            $db->execute( 'DROP SEQUENCE IF EXISTS ' . $t . '_id_seq' );
         if ( $driver === 'oracle' && class_exists( 'eZOracleSchema' ) )
         {
             try { $db->execute( 'DROP SEQUENCE ' . eZOracleSchema::sequenceName( $t ) ); }

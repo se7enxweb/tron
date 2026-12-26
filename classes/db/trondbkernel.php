@@ -27,6 +27,9 @@ final class tronDbKernel implements tronDb, tronDbSchemaCreator
         $q = self::interpolate( $sql, $params, array( $this, 'quote' ), $this->driver() === 'mongo' );
         $p = $limit > 0 ? array( 'limit' => $limit, 'offset' => max( 0, $offset ) ) : array();
         $rows = $this->guarded( function () use ( $q, $p ) { return $this->db->arrayQuery( $q, $p ); }, $sql );
+        // a driver that reports a failed query by its answer, not an exception (eZSQLite3DB)
+        if ( $rows === false && (int)$this->db->errorNumber() !== 0 )
+            throw new tronDbException( 'Statement failed (' . strtok( trim( $sql ), " \n" ) . ')' );
         return is_array( $rows ) ? $rows : array();
     }
 
