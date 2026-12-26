@@ -1,7 +1,7 @@
 {
     "name": "seo",
     "class": "tronSeoProgram",
-    "version": "0.0.0.24",
+    "version": "0.0.0.25",
     "requires": "0.0.0.9",
     "title": "SEO lookups",
     "description": "Content whose meta title is empty, by the site's meta title fields ([SeoSettings] in tron.ini), as the calling user may read it."

@@ -109,6 +109,9 @@ final class tronPlanner
     private function inTransaction( tronDb $db, tronTool $tool, array $args, tronCallContext $ctx, callable $decide ): array
     {
         $tables = (array)$tool->dryRun['tables'];
+        // without transactions (MongoDB) the rollback undoes nothing: the rows the run changed are written back
+        $undo = method_exists( $db, 'transactional' ) && !$db->transactional();
+        $before = null;
         $db->begin();
         try
         {
@@ -120,12 +123,18 @@ final class tronPlanner
         catch ( Throwable $e )
         {
             $db->rollback();
+            if ( $undo && $before !== null )
+                tronRowDiff::undo( $db, tronRowDiff::diff( $before, tronRowDiff::snapshot( $db, $tables ) ) );
             throw $e;
         }
         if ( $commit === true )
             $db->commit();
         else
+        {
             $db->rollback();
+            if ( $undo )
+                tronRowDiff::undo( $db, $changes );
+        }
         return array( $value, $changes );
     }
 

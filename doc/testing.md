@@ -43,6 +43,27 @@ layer PASS on 7.4.33, 8.0.30, 8.1.34, 8.2.36, 8.3.37, 8.4.28, 8.5.13 and 8.6.0-d
 on); the SDK layer (mcp/sdk 0.10.0) PASS on 8.2.36, 8.3.37, 8.4.28, 8.5.13 and 8.6.0-dev; 244 tests and the contract
 fuzzer (24,200 inputs) each time. The official conformance runner passes its generic scenarios on both layers.
 
+## Every database engine
+
+```bash
+# from the installation root, against a scratch database tron may empty (never the installation's own)
+TRON_ENGINE_IMPL=<mysqli|postgresql|sqlite3|oracle|sqlserver|mongodb> TRON_ENGINE_SERVER=<host> TRON_ENGINE_PORT=<port> \
+TRON_ENGINE_USER=<user> TRON_ENGINE_PASSWORD=<password> TRON_ENGINE_DATABASE=<scratch database> TRON_ENGINE_SCRATCH=1 \
+    <php> bin/php/ezexec.php extension/tron/tests/kernel/engine_suite.php --allow-root-user
+```
+
+Installs `share/db_schema.dba` through the kernel's schema handler for the engine, checks that a second install
+changes nothing, that `missing()` and the install plan are empty and that the unique index on `tron_switch` holds,
+creates the kernel's and the active extensions' tables empty (as a fresh installation has them; a table the engine's
+handler cannot make is named and left out), then runs the whole suite with every test's database on the engine through the kernel's driver (`TronTestDb`, which
+otherwise gives SQLite in memory). The same suite runs first on SQLite in a separate process; every test that passes
+there has to pass on the engine (a few tests need a kernel-free process and fail inside an installation on every
+engine alike). `TRON_ENGINE_FILTER` narrows to matching tests. It drops tron's tables at the end.
+
+CI runs it on every push and pull request (`.github/workflows/engines.yml`), one leg per engine against the
+Exponential kernel: MySQL 8.4, MariaDB 11.4, PostgreSQL 17, SQLite 3, Oracle Database Free 23 (with ezoracle),
+Microsoft SQL Server 2022 and MongoDB 7.
+
 ## The protocol layer on an installation
 
 ```bash

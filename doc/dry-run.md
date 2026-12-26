@@ -22,7 +22,7 @@ true}` makes the call a dry run, `"_meta": {"tron/planId": "<id>"}` applies a pl
 
 | Mode | Used by | How the change is found | How apply checks it |
 |---|---|---|---|
-| `transaction` | the centre tools on Exponential Tron's tables (`centre_ticket_*`, `centre_decision_record`) | the tool runs for real inside a database transaction; its tables are read before and after; the difference is the change; the transaction is rolled back | the tool runs again inside a transaction; the change, normalised, must equal the planned one byte for byte, else the transaction is rolled back and the apply refused |
+| `transaction` | the centre tools on Exponential Tron's tables (`centre_ticket_*`, `centre_decision_record`) | the tool runs for real inside a database transaction; its tables are read before and after; the difference is the change; the transaction is rolled back (on MongoDB, which has no transactions, the changed rows are written back) | the tool runs again inside a transaction; the change, normalised, must equal the planned one byte for byte, else the transaction is rolled back and the apply refused |
 | `computed` | `content_node_update`, the centre tools in front of centre's API | the tool computes the change from the current state without writing: attribute by attribute from/to, the version the publish will make, and the effects outside the tables | the plan is computed again; its state (object, versions, modified, every editable value; or the card as centre returns it) and its changes must be unchanged, then the tool runs |
 
 Normalising (transaction mode) leaves out values that legitimately differ between the dry run and the apply:

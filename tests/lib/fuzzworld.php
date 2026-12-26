@@ -14,6 +14,7 @@
  */
 
 require_once __DIR__ . '/programsworld.php';
+require_once __DIR__ . '/testdb.php';
 
 final class TronFuzzWorld
 {
@@ -59,7 +60,7 @@ final class TronFuzzWorld
             tronSchema::install( $w->db );
         }
         else
-            $w->db = tronDbPdo::sqliteMemory();
+            $w->db = TronTestDb::fresh();
         $w->audit = new tronAuditMemory();
         $canaries = array_keys( TronFuzz::canaries() );
         $clock = function () { return TronFixture::NOW; };

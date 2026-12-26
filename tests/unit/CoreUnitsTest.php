@@ -172,34 +172,74 @@ final class TronCoreUnitsTest extends TronTestCase
         $this->assertThrows( function () { tronDbKernel::checkIdentifier( 'x; DROP' ); }, 'tronDbException' );
     }
 
-    public function testSchemaInstallsAndSqlFilesAreCurrent(): void
+    public function testSchemaInstallsAndTheDbaFileIsCurrent(): void
     {
         $db = new tronDbPdo( new PDO( 'sqlite::memory:' ) );
         $first = tronSchema::install( $db );
-        $this->assertSame( array_fill_keys( array_keys( tronSchema::tables() ), 'created' ), $first );
+        $this->assertSame( array_fill_keys( array_keys( tronSchema::allTables() ), 'created' ), $first );
         $second = tronSchema::install( $db );
-        $this->assertSame( array_fill_keys( array_keys( tronSchema::tables() ), 'present' ), $second, 'a second run changes nothing' );
+        $this->assertSame( array_fill_keys( array_keys( tronSchema::allTables() ), 'present' ), $second, 'a second run changes nothing' );
         $this->assertSame( array(), tronSchema::missing( $db ) );
-        $root = dirname( __DIR__, 2 );
-        foreach ( array( 'mysql' => 'mysql', 'pgsql' => 'postgresql', 'sqlite' => 'sqlite' ) as $driver => $dir )
-            $this->assertSame( tronSchema::sql( $driver ), (string)@file_get_contents( "$root/sql/$dir/schema.sql" ), "sql/$dir/schema.sql is generated from tronSchema (php bin/php/tron-schema.php --write)" );
-        $this->assertThrows( function () { tronSchema::createStatements( 'tron_token', 'oracle' ); }, 'tronDbException', 'oracle' );
+        $this->assertSame( array(), tronSchema::plan( $db ), 'nothing left to create' );
+        $this->assertSame( tronSchema::dbaText(), (string)@file_get_contents( tronSchema::dbaPath() ), 'share/db_schema.dba is generated from tronSchema (php bin/php/tron-schema.php --write)' );
+        $this->assertFalse( is_dir( dirname( __DIR__, 2 ) . '/sql' ), 'no per-engine schema files: the kernel schema layer creates share/db_schema.dba' );
+        // the file as eZDbSchema::read() takes it: every table, its fields and indexes, the generic format
+        $schema = tronSchema::dbaFromFile();
+        $this->assertSame( array( 'format' => 'generic' ), $schema['_info'] );
+        foreach ( tronSchema::allTables() as $table => $def )
+        {
+            $this->assertSame( array_keys( $def['columns'] ), array_keys( $schema[$table]['fields'] ), $table );
+            $this->assertSame( array( 'type' => 'primary', 'fields' => array( 'id' ) ), $schema[$table]['indexes']['PRIMARY'], $table );
+            $this->assertSame( 'auto_increment', $schema[$table]['fields']['id']['type'], $table );
+        }
+        $this->assertSame( 'unique', $schema['tron_token']['indexes']['tron_token_prefix']['type'] );
+        $this->assertSame( 'longtext', $schema['tron_audit']['fields']['detail']['type'] );
+        $this->assertSame( array( 'tron_switch', '_info' ), array_keys( tronSchema::dbaFromFile( array( 'tron_switch' ) ) ) );
+        // tron's own statements stay for the PDO connections; every other engine goes through the schema layer
+        $this->assertThrows( function () { tronSchema::createStatements( 'tron_token', 'oracle' ); }, 'tronDbException', 'schema layer' );
         $this->assertContains( 'SERIAL PRIMARY KEY', tronSchema::sql( 'pgsql' ) );
         $this->assertContains( 'AUTO_INCREMENT', tronSchema::sql( 'mysql' ) );
+        $this->assertContains( 'CREATE TABLE tron_skill ', tronSchema::sql( 'sqlite' ) );
+    }
+
+    public function testDigitTextStaysTextOnMongoDb(): void
+    {
+        $q = function ( $v ) { return is_int( $v ) ? (string)$v : "'" . $v . "'"; };
+        $this->assertSame( "SELECT id FROM t WHERE ref IN ('400') AND kind = 'node'",
+                           tronDbKernel::interpolate( 'SELECT id FROM t WHERE ref = :r AND kind = :k', array( 'r' => '400', 'k' => 'node' ), $q, true ) );
+        $this->assertSame( "UPDATE t SET ref = '400' WHERE id = 3 AND ref IN ('7')",
+                           tronDbKernel::interpolate( 'UPDATE t SET ref = :r WHERE id = :id AND ref = :o', array( 'r' => '400', 'id' => 3, 'o' => '7' ), $q, true ) );
+        $this->assertSame( "SELECT id FROM t WHERE n >= '5'", tronDbKernel::interpolate( 'SELECT id FROM t WHERE n >= :n', array( 'n' => '5' ), $q, true ) );
+        $this->assertSame( "SELECT id FROM t WHERE ref = '400'", tronDbKernel::interpolate( 'SELECT id FROM t WHERE ref = :r', array( 'r' => '400' ), $q ), 'other engines: unchanged' );
+    }
+
+    public function testSavepointStatementsPerEngine(): void
+    {
+        $this->assertSame( 'SAVEPOINT a', tronDbKernel::savepointStatement( 'pgsql', 'set', 'a' ) );
+        $this->assertSame( 'RELEASE SAVEPOINT a', tronDbKernel::savepointStatement( 'mysql', 'release', 'a' ) );
+        $this->assertSame( 'ROLLBACK TO SAVEPOINT a', tronDbKernel::savepointStatement( 'oracle', 'rollback', 'a' ) );
+        $this->assertSame( '', tronDbKernel::savepointStatement( 'oracle', 'release', 'a' ) );
+        $this->assertSame( 'SAVE TRANSACTION a', tronDbKernel::savepointStatement( 'sqlserver', 'set', 'a' ) );
+        $this->assertSame( 'ROLLBACK TRANSACTION a', tronDbKernel::savepointStatement( 'sqlserver', 'rollback', 'a' ) );
+        $this->assertSame( '', tronDbKernel::savepointStatement( 'mongo', 'set', 'a' ) );
     }
 
     public function testPdoDbRoundTrip(): void
     {
-        $db = tronDbPdo::sqliteMemory();
+        $db = TronTestDb::fresh();
         $id = $db->insert( 'tron_centre_comment', array( 'ticket_id' => 7, 'user_id' => 1, 'body' => "it's \"quoted\"", 'created' => 5 ) );
         $this->assertSame( 1, $id );
         $rows = $db->select( 'SELECT * FROM tron_centre_comment WHERE ticket_id = :t', array( 't' => 7 ) );
         $this->assertSame( "it's \"quoted\"", $rows[0]['body'] );
-        $this->assertThrows( function () use ( $db ) { $db->select( 'SELECT * FROM nope' ); }, 'tronDbException', 'Statement failed' );
-        $db->begin();
-        $db->insert( 'tron_centre_comment', array( 'ticket_id' => 8, 'user_id' => 1, 'body' => 'b', 'created' => 5 ) );
-        $db->rollback();
-        $this->assertCount( 0, $db->select( 'SELECT * FROM tron_centre_comment WHERE ticket_id = :t', array( 't' => 8 ) ) );
+        if ( $db->driver() !== 'mongo' )      // MongoDB reads a collection that is not there as empty
+            $this->assertThrows( function () use ( $db ) { $db->select( 'SELECT * FROM nope' ); }, 'tronDbException', 'Statement failed' );
+        if ( !method_exists( $db, 'transactional' ) || $db->transactional() )   // MongoDB auto-commits every write
+        {
+            $db->begin();
+            $db->insert( 'tron_centre_comment', array( 'ticket_id' => 8, 'user_id' => 1, 'body' => 'b', 'created' => 5 ) );
+            $db->rollback();
+            $this->assertCount( 0, $db->select( 'SELECT * FROM tron_centre_comment WHERE ticket_id = :t', array( 't' => 8 ) ) );
+        }
         $this->assertSame( 2, count( $db->select( 'SELECT * FROM tron_centre_comment ORDER BY id', array(), 0 ) ) + 1 );
         $this->assertCount( 1, $db->select( 'SELECT * FROM tron_centre_comment ORDER BY id', array(), 1, 0 ) );
     }

@@ -98,10 +98,11 @@ final class TronDryRunTest extends TronTestCase
         $this->assertSame( $before, self::checksum( $f['db'] ) );
         $this->assertSame( array( 'insert' => 2, 'update' => 0, 'delete' => 0 ), $plan['summary'], 'the ticket and its history row' );
         // somebody else creates a ticket in another lane first: the new id moves, the planned change does not
-        $this->call( $f, TronFixture::ADMIN, 'centre_ticket_create', array( 'title' => 'other', 'board' => 'ops' ) );
+        $other = self::body( $this->call( $f, TronFixture::ADMIN, 'centre_ticket_create', array( 'title' => 'other', 'board' => 'ops' ) ) );
         $a = $this->call( $f, TronFixture::ADMIN, 'tron_apply', array( 'plan_id' => $plan['plan_id'], 'tool' => 'centre_ticket_create', 'arguments' => array( 'title' => 'planned' ) ) );
         $this->assertFalse( $a['result']['isError'], (string)$a['result']['content'][0]['text'] );
-        $this->assertSame( 2, self::body( $a )['result']['id'], 'a new id is not a different change' );
+        // the engine decides the number (SQLite gives back the one the dry run rolled back, a sequence does not)
+        $this->assertTrue( self::body( $a )['result']['id'] > $other['id'], 'a new id is not a different change' );
     }
 
     public function testChangedTargetIsRefusedAndNothingChanges(): void
@@ -135,7 +136,7 @@ final class TronDryRunTest extends TronTestCase
         $this->assertContains( 'not centre_ticket_close', $apply( TronFixture::EDITOR, array( 'id' => $t['id'] ), null, 'centre_ticket_close' ) );
         $tokenSession = new tronSession( new tronPrincipal( TronFixture::EDITOR, 'editor', 77 ), 'http', false, '2025-11-25', 'test' );
         $this->assertContains( 'another token', $apply( TronFixture::EDITOR, $args, $tokenSession ) );
-        $f['db']->execute( 'UPDATE tron_plan SET expires = :e', array( 'e' => TronFixture::NOW - 1 ) );
+        $f['db']->execute( 'UPDATE tron_plan SET expires = :e WHERE id > 0', array( 'e' => TronFixture::NOW - 1 ) );
         $this->assertContains( 'expired', $apply( TronFixture::EDITOR, $args ) );
         $this->assertContains( 'Unknown plan id', $this->call( $f, TronFixture::EDITOR, 'tron_apply', array( 'plan_id' => str_repeat( 'f', 32 ), 'tool' => 'centre_ticket_update', 'arguments' => $args ) )['result']['content'][0]['text'] );
         $rows = $f['db']->select( 'SELECT * FROM tron_plan' );
@@ -232,7 +233,9 @@ final class TronDryRunTest extends TronTestCase
 
     public function testSavepointsNest(): void
     {
-        $db = tronDbPdo::sqliteMemory();
+        $db = TronTestDb::fresh();
+        if ( method_exists( $db, 'transactional' ) && !$db->transactional() )
+            $db = tronDbPdo::sqliteMemory();     // an engine without transactions (MongoDB) has no levels to nest
         $db->begin();
         $db->insert( 'tron_switch', array( 'kind' => 'tool', 'name' => 'a', 'enabled' => 1, 'changed' => 1, 'changed_by' => 1 ) );
         $db->begin();

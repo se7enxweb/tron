@@ -78,9 +78,10 @@ factory that runs on first use. Standard services: `db` (tronDb), `users` (tronU
 | `tron_audit` | one row per call and refused sign-in |
 | `tron_centre_ticket`, `_comment`, `_link`, `_history` | the centre program's tickets when expcentre is not in the installation |
 
-The schema is declared once in `tronSchema::tables()`; `sql/{mysql,postgresql,sqlite}/schema.sql` are generated from
-it (`php bin/php/tron-schema.php --write`, a test keeps them equal) and `tron.php install` creates whatever is
-missing. Statements go through `tronDb` with named parameters only: `tronDbKernel` on the installation's eZDB
+The schema is declared once in `tronSchema::tables()`; `share/db_schema.dba`, the kernel's engine-neutral schema
+format, is generated from it (`php bin/php/tron-schema.php --write`, a test keeps them equal) and `tron.php install`
+hands whatever is missing to the kernel's schema handler for the installation's engine (`tronDbSchemaCreator`), so
+every engine the kernel drives gets tron's tables (compatibility.md). Statements go through `tronDb` with named parameters only: `tronDbKernel` on the installation's eZDB
 connection (each value quoted by the engine's own escaping, exception error handling switched on per statement),
 `tronDbPdo` on PDO (the tests use SQLite in memory).
 

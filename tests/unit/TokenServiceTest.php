@@ -19,7 +19,7 @@ final class TronTokenServiceTest extends TronTestCase
 
     public function setUp(): void
     {
-        $this->db = tronDbPdo::sqliteMemory();
+        $this->db = TronTestDb::fresh();
         $this->now = TronFixture::NOW;
     }
 

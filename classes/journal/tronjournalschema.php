@@ -7,7 +7,7 @@
 
 /**
  * The activity journal's tables, in tronSchema's declaration format (tronSchema::tables() takes them in, so
- * tron.php install creates them and sql/<engine>/schema.sql carry them).
+ * tron.php install creates them and share/db_schema.dba carries them).
  *
  *   tron_journal_session  one row per MCP session (stdio process, HTTP client within the idle window) or background job
  *   tron_journal_step     what happened in it, in order, each row chained to the one before by a SHA-256 hash

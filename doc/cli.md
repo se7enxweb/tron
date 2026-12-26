@@ -58,12 +58,14 @@ module view, without a redirect). `serve --endpoint=<id>` serves one endpoint ov
 ### install
 
 ```bash
-tron.php install --siteaccess=<sa> --dry-run     # print the CREATE statements of the missing tables, change nothing
+tron.php install --siteaccess=<sa> --dry-run     # print what the engine's schema handler would run for the missing tables
 tron.php install --siteaccess=<sa>               # create what is missing
 ```
 
-Prints one line per table, `created` or `present`. Idempotent: run it again after every upgrade. Supported engines:
-MySQL/MariaDB, PostgreSQL, SQLite; any other engine is refused with a clear message ([compatibility.md](compatibility.md)).
+Prints one line per table, `created` or `present`, then the engine, its schema handler and whether it has
+transactions. Idempotent: run it again after every upgrade. The kernel's schema layer creates the tables from
+`share/db_schema.dba` on every engine with a schema handler: MySQL, MariaDB, PostgreSQL, SQLite, Oracle (ezoracle),
+Microsoft SQL Server, MongoDB and the others in `dbschema.ini` ([compatibility.md](compatibility.md)).
 
 ```
 tron_token             created
@@ -184,12 +186,13 @@ Skills. See [skills.md](skills.md).
 ## tron-schema.php
 
 ```bash
-php extension/tron/bin/php/tron-schema.php mysql|pgsql|sqlite     # print one engine's schema
-php extension/tron/bin/php/tron-schema.php --write                 # rewrite sql/{mysql,postgresql,sqlite}/schema.sql
-php extension/tron/bin/php/tron-schema.php --check                 # PASS when the files equal tronSchema::tables()
+php extension/tron/bin/php/tron-schema.php --write                 # rewrite share/db_schema.dba from tronSchema::tables()
+php extension/tron/bin/php/tron-schema.php --check                 # PASS when share/db_schema.dba equals tronSchema::tables()
+php extension/tron/bin/php/tron-schema.php mysql|pgsql|sqlite     # print tron's own statements for one of these engines
 ```
 
-Use it to hand the SQL to a database administrator who creates the tables by hand.
+To hand the SQL of any engine to a database administrator who creates the tables by hand, run
+`tron.php install --dry-run` on the installation: it prints what that engine's schema handler would run.
 
 ## Test and smoke scripts
 

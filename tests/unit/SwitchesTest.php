@@ -11,7 +11,7 @@ final class TronSwitchesTest extends TronTestCase
 {
     public function testStoreSwitches(): void
     {
-        $db = tronDbPdo::sqliteMemory();
+        $db = TronTestDb::fresh();
         $s = new tronSwitches( $db, function () { return TronFixture::NOW; } );
         $s->set( 'program', 'katalyst', false, TronFixture::ADMIN );
         $s->set( 'tool', 'centre_ticket_close', false, TronFixture::ADMIN );

@@ -24,6 +24,7 @@ set_error_handler( function ( $no, $str, $file, $line ) {
 require_once dirname( __DIR__ ) . '/autoload.php';
 require_once __DIR__ . '/lib/testcase.php';
 require_once __DIR__ . '/lib/fixture.php';
+require_once __DIR__ . '/lib/testdb.php';
 
 $filter = $argv[1] ?? '';
 $files = array_merge( glob( __DIR__ . '/unit/*Test.php' ) ?: array(), glob( __DIR__ . '/conformance/*Test.php' ) ?: array() );
@@ -31,7 +32,7 @@ sort( $files );
 $before = get_declared_classes();
 foreach ( $files as $f )
     require_once $f;
-$classes = array_filter( array_diff( get_declared_classes(), $before ), function ( $c ) {
+$classes = array_filter( get_declared_classes(), function ( $c ) {
     return is_subclass_of( $c, 'TronTestCase' ) && !( new ReflectionClass( $c ) )->isAbstract();
 } );
 sort( $classes );
@@ -56,20 +57,38 @@ foreach ( $classes as $class )
             $t->setUp();
             $t->$method();
             $pass++;
-            echo "PASS $name ({$t->assertions})\n";
+            $GLOBALS['TRON_RUN_RESULTS'][$name] = true;
+            if ( empty( $GLOBALS['TRON_RUN_QUIET'] ) )
+                echo "PASS $name ({$t->assertions})\n";
         }
         catch ( Throwable $e )
         {
             $fail++;
             $where = $e instanceof TronAssertionFailed ? '' : ' [' . get_class( $e ) . ' at ' . basename( $e->getFile() ) . ':' . $e->getLine() . ']';
             $failures[] = "FAIL $name: " . $e->getMessage() . $where;
-            echo "FAIL $name: " . $e->getMessage() . $where . "\n";
+            $GLOBALS['TRON_RUN_RESULTS'][$name] = false;
+            $GLOBALS['TRON_RUN_MESSAGES'][$name] = $e->getMessage() . $where;
+            if ( empty( $GLOBALS['TRON_RUN_QUIET'] ) )
+                echo "FAIL $name: " . $e->getMessage() . $where . "\n";
         }
         $assertions += $t->assertions;
     }
 }
 $ms = round( ( microtime( true ) - $t0 ) * 1000 );
+if ( !empty( $GLOBALS['TRON_RUN_QUIET'] ) )
+{
+    $GLOBALS['TRON_RUN_FAILED'] = $fail;
+    restore_error_handler();
+    return;
+}
 echo "\n" . ( $fail ? 'FAIL' : 'PASS' ) . ": $pass passed, $fail failed, $assertions assertions, {$ms} ms, PHP " . PHP_VERSION . "\n";
 foreach ( $failures as $f )
     echo $f . "\n";
+// tests/kernel/engine_suite.php runs this file inside an installation and goes on afterwards
+if ( !empty( $GLOBALS['TRON_RUN_NO_EXIT'] ) )
+{
+    $GLOBALS['TRON_RUN_FAILED'] = $fail;
+    restore_error_handler();
+    return;
+}
 exit( $fail ? 1 : 0 );

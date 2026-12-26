@@ -131,7 +131,7 @@ quoted by the engine, text inside quotes and casts left alone, an unknown or unu
 `TronCoreUnitsTest::testKernelInterpolation`, `TronCentreToolsTest::testListAndFilters` (literal `%` and `_`);
 on PostgreSQL an injection attempt matches nothing (kernel_tools_run.php).
 
-**C6.2 Install is idempotent and engine-correct.** *P:* `TronCoreUnitsTest::testSchemaInstallsAndSqlFilesAreCurrent`;
+**C6.2 Install is idempotent and engine-correct.** *P:* `TronCoreUnitsTest::testSchemaInstallsAndTheDbaFileIsCurrent`;
 on PostgreSQL: testing.md (defect 1 and its fix).
 
 **C6.3 Every centre change is history.** *P:* `TronCentreToolsTest::testUpdateAndReopen`.

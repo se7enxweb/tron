@@ -34,7 +34,11 @@ final class tronRowDiff
             {
                 $clean = array();
                 foreach ( $row as $k => $v )
+                {
+                    if ( (string)$k === '_id' )      // a document database's own key, not a column
+                        continue;
                     $clean[strtolower( (string)$k )] = $v === null ? null : (string)$v;
+                }
                 $rows[(string)$clean['id']] = $clean;
             }
             $out[$table] = $rows;
@@ -46,6 +50,54 @@ final class tronRowDiff
      * @return array[] one entry per changed row: table, op (insert, update, delete), id, and for an update the changed
      *                 columns as column => array( from, to ); for an insert or delete the whole row as column => value
      */
+    /**
+     * Writes the rows of a change back as they were: for a database whose rollback undoes nothing (MongoDB), so a dry
+     * run there leaves tron's tables as it found them. Inserted rows are deleted, updated ones set back, deleted ones
+     * inserted again with their ids; last change first. Values are typed by tronSchema's declaration.
+     */
+    public static function undo( tronDb $db, array $changes ): void
+    {
+        $types = array();
+        foreach ( tronSchema::allTables() as $t => $def )
+            $types[$t] = $def['columns'];
+        $typed = function ( string $table, string $col, $v ) use ( $types ) {
+            if ( $v === null )
+                return null;
+            $type = $types[$table][$col] ?? 'text';
+            return in_array( $type, array( 'serial', 'int', 'bigint' ), true ) ? (int)$v : (string)$v;
+        };
+        foreach ( array_reverse( $changes ) as $c )
+        {
+            $table = (string)$c['table'];
+            tronDbKernel::checkIdentifier( $table );
+            if ( $c['op'] === 'insert' )
+                $db->execute( 'DELETE FROM ' . $table . ' WHERE id = :id', array( 'id' => (int)$c['id'] ) );
+            else if ( $c['op'] === 'update' )
+            {
+                $set = array();
+                $p = array( 'id' => (int)$c['id'] );
+                $i = 0;
+                foreach ( $c['columns'] as $col => $fromTo )
+                {
+                    tronDbKernel::checkIdentifier( (string)$col );
+                    $set[] = $col . ' = :v' . $i;
+                    $p['v' . $i++] = $typed( $table, (string)$col, $fromTo['from'] );
+                }
+                $db->execute( 'UPDATE ' . $table . ' SET ' . implode( ', ', $set ) . ' WHERE id = :id', $p );
+            }
+            else if ( $c['op'] === 'delete' )
+            {
+                $row = array();
+                foreach ( $c['row'] as $col => $v )
+                    $row[(string)$col] = $typed( $table, (string)$col, $v );
+                $cols = array_keys( $row );
+                foreach ( $cols as $col )
+                    tronDbKernel::checkIdentifier( $col );
+                $db->execute( 'INSERT INTO ' . $table . ' (' . implode( ', ', $cols ) . ') VALUES (:' . implode( ', :', $cols ) . ')', $row );
+            }
+        }
+    }
+
     public static function diff( array $before, array $after ): array
     {
         $changes = array();

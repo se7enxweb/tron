@@ -184,7 +184,7 @@ session (it is `null` when the journal is off):
 | `tron_journal_step` | the steps in order (`session_id`, `seq` unique), each with `prev_hash` and `hash` |
 | `tron_journal_object` | which step touched which object: the index behind object histories; derived from the steps |
 
-`tron.php install` creates them; the CREATE statements are in `sql/<engine>/schema.sql`.
+`tron.php install` creates them, on every engine, from `share/db_schema.dba` through the kernel's schema layer.
 
 ## Tests
 
