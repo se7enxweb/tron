@@ -54,7 +54,9 @@ Every entry below was seen on a real installation (see [testing.md](testing.md))
 | Symptom | Cause | Fix |
 |---|---|---|
 | A second `install` fails with "relation already exists" | Exponential Tron before 0.0.0.1's fix asked the kernel's table list, which on PostgreSQL holds only `ez*` tables | use tron with the fix (testing.md, defect 1) |
-| "tron's schema has no statements for the engine ..." | Oracle and MongoDB are not supported yet | planned; see the plan |
+| "No schema handler for the engine ..." | the engine has a driver but no schema handler in `dbschema.ini [SchemaSettings]` (MySQL, MariaDB, PostgreSQL, SQLite, Oracle with ezoracle active, SQL Server and MongoDB all have one) | activate the extension that brings the handler (ezoracle for Oracle), or add the handler to `SchemaHandlerClasses` |
+| On Oracle, `install` says the engine has no handler | extension ezoracle is not active, or is activated after an extension that overrides its settings | activate ezoracle (`[ExtensionSettings] ActiveExtensions[]=ezoracle`) |
+| On MongoDB a dry run's rows show for a moment | MongoDB has no transactions; tron writes a dry run's rows back right after it ([compatibility.md](compatibility.md)) | expected; `tron_status` names it |
 | Katalyst tools absent | sevenx_katalyst is not active in this installation, or `[KatalystSettings] Source=none` | expected outside the Katalyst installation |
 
 ---

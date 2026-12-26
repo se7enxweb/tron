@@ -72,7 +72,6 @@ report; a client with a tool cap using a profile.
 | Private-network listener | the HTTP endpoint on a node's private address for the mesh |
 | More programs | the message bus (read, send notes, link) and the operations docs (read only) |
 | Remote centre | Exponential Tron in one installation calls another installation's centre API |
-| Engines | Oracle and MongoDB in the schema and the database layer; schema files for the setup wizard |
 | Default install | tron in Exponential's default install, activated by the setup wizard with suggested roles |
 | Velocity native | the endpoint served by Velocity workers without a per-request bootstrap |
 | Observability | calls, errors and latency per tool; audit retention and shipping |

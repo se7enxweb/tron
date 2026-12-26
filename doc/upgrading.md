@@ -47,6 +47,15 @@ deploy. The tables can stay; they hold the audit and tokens.
 
 ## Notes per version
 
+### 0.0.0.25
+
+No change to the tables. tron's schema is now one engine-neutral file, `share/db_schema.dba`, installed through the
+kernel's schema layer on every engine (MySQL, MariaDB, PostgreSQL, SQLite, Oracle, Microsoft SQL Server, MongoDB and
+the others with a schema handler). `sql/{mysql,postgresql,sqlite}/schema.sql` are gone: whoever created the tables by
+hand from them prints the statements for their engine with `tron.php install --dry-run`. Run `tron.php install` as
+after every upgrade; on an installation that has the tables it reports each one `present`
+([changelog/0.0.0.25.md](changelog/0.0.0.25.md)).
+
 ### 0.0.0.16
 
 No schema change. The SDK layer's classes parse on PHP 7.4 and 8.0 again; installations on those versions that took

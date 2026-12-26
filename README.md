@@ -93,7 +93,8 @@ until when, and what it did.
   versions. [doc/protocol.md](doc/protocol.md).
 - **MCP 2025-11-25**, plus 2025-06-18, 2025-03-26 and 2024-11-05: tools, resources, resource templates, prompts,
   pagination, `structuredContent`.
-- **Few dependencies.** PHP 7.4 to 8.6; MySQL/MariaDB, PostgreSQL and SQLite. The SDK (`mcp/sdk` and a PSR-7
+- **Few dependencies.** PHP 7.4 to 8.6; every database the kernel drives: MySQL, MariaDB, PostgreSQL, SQLite, Oracle,
+  Microsoft SQL Server and MongoDB proven in CI, one engine-neutral schema for all. The SDK (`mcp/sdk` and a PSR-7
   implementation such as `nyholm/psr7`) is suggested, not required, so an installation on PHP 7.4 to 8.1 still installs.
 - **Proven.** A test suite with a per-role permission matrix, MCP conformance over real stdio and HTTP, a cookbook whose
   output is checked byte for byte, and a theory page whose every claim names its test.
@@ -537,7 +538,7 @@ session and is the fastest way for long sessions. Numbers, causes and tuning:
 |---|---|
 | Exponential | 6.x legacy kernel; proven on 6.0.15 |
 | PHP | 7.4, 8.0, 8.1, 8.2, 8.3, 8.4, 8.5, 8.6 (each tested) |
-| Databases | MySQL/MariaDB, PostgreSQL, SQLite; Oracle and MongoDB planned |
+| Databases | MySQL, MariaDB, PostgreSQL, SQLite, Oracle, Microsoft SQL Server, MongoDB (each proven in CI, `engines.yml`), and every other engine with a kernel driver and schema handler; one schema, `share/db_schema.dba` ([compatibility.md](doc/compatibility.md)) |
 | Runtimes | Apache + PHP-FPM and Velocity proven; nginx + PHP-FPM expected |
 | MCP | 2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05 |
 | Protocol layer | the official MCP PHP SDK (`mcp/sdk` 0.10, PHP 8.2 and newer); the frozen legacy layer on PHP 7.4 to 8.1 |
@@ -597,7 +598,7 @@ changes; a fix is the next version. Upgrade: replace the code, regenerate autolo
 |---|---|
 | 1 (done) | the MCP core, tokens, permissions, audit, programs, centre and Katalyst tools, Setup > tron |
 | 2 | programs for the installation's core: system and settings, content (read and write), templates, classes, users and access checks, search, commerce, jobs, services, anonymized datasets; profiles, read-only tokens, answers cut by rows, output schemas |
-| 3 | OAuth 2.1 sign-in, self-service tokens, rate limits, streaming with progress and cancellation, change notifications, Oracle and MongoDB, Velocity-native endpoint, metrics, default install |
+| 3 | OAuth 2.1 sign-in, self-service tokens, rate limits, streaming with progress and cancellation, change notifications, Velocity-native endpoint, metrics, default install |
 | 4 | process isolation for programs, delegable capability tokens, plan-and-apply writes, an undo journal, a two-person rule, a policy simulator, federation, a hash-chained audit |
 
 [doc/roadmap.md](doc/roadmap.md).

@@ -1,6 +1,6 @@
 # Compatibility
 
-What Exponential Tron 0.0.0.1 runs on, what was tested, and what is not supported yet.
+What Exponential Tron runs on, and how each part was proven.
 
 ## Summary
 
@@ -8,8 +8,7 @@ What Exponential Tron 0.0.0.1 runs on, what was tested, and what is not supporte
 |---|---|---|
 | Exponential | 6.x (legacy kernel) | 6.0.15 on the development installation |
 | PHP | 7.4, 8.0, 8.1, 8.2, 8.3, 8.4, 8.5, 8.6 | every one of them by `tests/matrix.php` |
-| Databases | MySQL, MariaDB, PostgreSQL, SQLite | PostgreSQL on a real installation; SQLite in the suite; MySQL DDL generated and checked |
-| Oracle, MongoDB | not yet | `install` refuses with a clear message |
+| Databases | MySQL, MariaDB, PostgreSQL, SQLite, Oracle, Microsoft SQL Server, MongoDB, and every other engine the kernel has a driver and a schema handler for | each of the seven: the whole test suite on the engine through the kernel's driver, in CI (`.github/workflows/engines.yml`); PostgreSQL and MongoDB also on real installations |
 | Web servers | Apache with PHP-FPM, nginx with PHP-FPM, Velocity | Apache + PHP-FPM and Velocity |
 | MCP protocol | 2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05 | each version over real stdio; HTTP with and without the version header |
 | Transports | stdio; streamable HTTP (stateless, JSON answers) | both, end to end |
@@ -42,19 +41,55 @@ newer, but they are not tested; the administration views depend on the 6.x admin
 
 ## Databases
 
-The schema is declared once (`tronSchema::tables()`) and generated per engine:
+tron keeps its data in the installation's own database, through the kernel: the kernel's driver runs every statement
+and the kernel's schema layer creates the tables. So tron runs on the engines the kernel runs on. The top seven are
+proven, each in CI on every push (`.github/workflows/engines.yml`, a leg per engine):
 
-| Engine | Driver | Schema file | Notes |
-|---|---|---|---|
-| MySQL / MariaDB | `mysql` | `sql/mysql/schema.sql` | InnoDB, utf8mb4 |
-| PostgreSQL | `pgsql` | `sql/postgresql/schema.sql` | table checks through `pg_class` (defect 1 of the proving run) |
-| SQLite | `sqlite` | `sql/sqlite/schema.sql` | the test suite's engine |
-| Oracle | | none | planned |
-| MongoDB | | none | planned |
+| Engine | Kernel driver (`DatabaseImplementation`) | Schema handler | Transactions | Proven |
+|---|---|---|---|---|
+| MySQL 8 | `mysqli` (eZMySQLiDB) | eZMysqlSchema | yes | CI: MySQL 8.4 |
+| MariaDB | `mysqli` (eZMySQLiDB) | eZMysqlSchema | yes | CI: MariaDB 11.4; real installation (MariaDB 10.11) |
+| PostgreSQL | `postgresql` (eZPostgreSQLDB) | eZPgsqlSchema | yes | CI: PostgreSQL 17; real installation (the development installation, PostgreSQL 19) |
+| SQLite 3 | `sqlite3` (eZSQLite3DB) | eZSQLiteSchema | yes | CI: SQLite 3; the test suite's own engine |
+| Oracle | `oracle` (eZOracleDB, extension ezoracle) | eZOracleSchema | yes | CI: Oracle Database Free 23 |
+| Microsoft SQL Server | `sqlserver` (expSQLServerDB) | expSQLServerSchema | yes | CI: SQL Server 2022 |
+| MongoDB | `mongodb` (expMongoDB) | expMongoSchema | none (each write stands alone) | CI: MongoDB 7; real installation (MongoDB 8.3, the MongoDB demo database: the translation lookups against a ground truth) |
 
-All statements go through `tronDb` with named parameters (`tronDbKernel` on the installation's eZDB connection,
-`tronDbPdo` in the tests); identifiers are checked against `^[a-z_][a-z0-9_]*$`. Tables: `tron_token`, `tron_audit`,
-`tron_switch`, `tron_centre_ticket`, `tron_centre_comment`, `tron_centre_link`, `tron_centre_history`.
+**One schema for every engine.** `share/db_schema.dba` declares tron's tables in the kernel's engine-neutral format
+(the format of the kernel's own `share/db_schema.dba`). `tron.php install` hands the missing tables to the schema
+handler of the installation's engine (`dbschema.ini [SchemaSettings]`), which writes that engine's DDL: InnoDB tables
+on MySQL, sequences and triggers on Oracle, IDENTITY columns on SQL Server, collections with their unique indexes on
+MongoDB. An engine with a driver and a handler but not in the table above (Firebird, DB2, CockroachDB, the MySQL and
+PostgreSQL protocol databases ...) gets its tables the same way. There are no per-engine SQL files any more; the
+kernel's upgrade check sees tron's tables through the same file.
+
+**Every statement is portable.** All of tron's statements go through `tronDb` with named parameters
+(`tronDbKernel` on the installation's eZDB connection, `tronDbPdo` in the tests); identifiers are checked against
+`^[a-z_][a-z0-9_]*$`. Windows go through the driver's limit and offset (never `LIMIT` in the text), a list of ids is
+cut into groups of 1000 (Oracle's limit), `LIKE` escapes with `ESCAPE '!'`, text columns are never compared in SQL
+(Oracle's CLOB takes no comparison and stores the empty text as NULL), and a filter that was a sub-select is two plain
+queries. Savepoints follow the engine: `SAVEPOINT`/`RELEASE` on MySQL, PostgreSQL and SQLite, `SAVEPOINT` on Oracle,
+`SAVE TRANSACTION` on SQL Server.
+
+**MongoDB.** The kernel's MongoDB driver translates tron's statements (joins and the language-mask test included)
+into MongoDB queries and aggregation pipelines, and reads tron's `share/db_schema.dba` for the column types. It has no
+transactions: each write stands alone. tron does what it can without them: a dry run (doc/dry-run.md) writes the rows
+it changed back afterwards, so tron's tables end as they were; between the write and the write-back another reader
+could see the change for a moment. `tron_status` and `tron.php status` name the engine, its schema handler and this.
+
+Tables: `tron_token`, `tron_audit`, `tron_switch`, `tron_centre_ticket`, `tron_centre_comment`, `tron_centre_link`,
+`tron_centre_history`, `tron_plan`, `tron_journal_session`, `tron_journal_step`, `tron_journal_object`, and the skill
+store's `tron_skill` and `tron_skill_pack`.
+
+**Upgrading.** An installation that already has tron's tables keeps them: `install` only creates what is missing, on
+every engine, so an upgrade from 0.0.0.24 or earlier changes nothing in the database. The SQL files
+`sql/{mysql,postgresql,sqlite}/schema.sql` are gone; `tron.php install --dry-run` prints the statements the engine's
+handler would run, and `bin/php/tron-schema.php mysql|pgsql|sqlite` still prints tron's own statements for those three.
+
+**Proving it yourself.** `tests/kernel/engine_suite.php` runs the same proof on any engine: it installs the schema
+into a scratch database, checks that a second install changes nothing and that the unique indexes hold, then runs the
+whole suite with every test's database on the engine; each test that passes on SQLite in memory has to pass there.
+See [testing.md](testing.md).
 
 ## Web servers and runtimes
 
