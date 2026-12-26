@@ -202,6 +202,17 @@ final class TronCoreUnitsTest extends TronTestCase
         $this->assertContains( 'CREATE TABLE tron_skill ', tronSchema::sql( 'sqlite' ) );
     }
 
+    public function testDigitTextStaysTextOnMongoDb(): void
+    {
+        $q = function ( $v ) { return is_int( $v ) ? (string)$v : "'" . $v . "'"; };
+        $this->assertSame( "SELECT id FROM t WHERE ref IN ('400') AND kind = 'node'",
+                           tronDbKernel::interpolate( 'SELECT id FROM t WHERE ref = :r AND kind = :k', array( 'r' => '400', 'k' => 'node' ), $q, true ) );
+        $this->assertSame( "UPDATE t SET ref = '400' WHERE id = 3 AND ref IN ('7')",
+                           tronDbKernel::interpolate( 'UPDATE t SET ref = :r WHERE id = :id AND ref = :o', array( 'r' => '400', 'id' => 3, 'o' => '7' ), $q, true ) );
+        $this->assertSame( "SELECT id FROM t WHERE n >= '5'", tronDbKernel::interpolate( 'SELECT id FROM t WHERE n >= :n', array( 'n' => '5' ), $q, true ) );
+        $this->assertSame( "SELECT id FROM t WHERE ref = '400'", tronDbKernel::interpolate( 'SELECT id FROM t WHERE ref = :r', array( 'r' => '400' ), $q ), 'other engines: unchanged' );
+    }
+
     public function testSavepointStatementsPerEngine(): void
     {
         $this->assertSame( 'SAVEPOINT a', tronDbKernel::savepointStatement( 'pgsql', 'set', 'a' ) );

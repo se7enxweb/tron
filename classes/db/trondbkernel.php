@@ -24,7 +24,7 @@ final class tronDbKernel implements tronDb, tronDbSchemaCreator
 
     public function select( string $sql, array $params = array(), int $limit = 0, int $offset = 0 ): array
     {
-        $q = self::interpolate( $sql, $params, array( $this, 'quote' ) );
+        $q = self::interpolate( $sql, $params, array( $this, 'quote' ), $this->driver() === 'mongo' );
         $p = $limit > 0 ? array( 'limit' => $limit, 'offset' => max( 0, $offset ) ) : array();
         $rows = $this->guarded( function () use ( $q, $p ) { return $this->db->arrayQuery( $q, $p ); }, $sql );
         return is_array( $rows ) ? $rows : array();
@@ -32,7 +32,7 @@ final class tronDbKernel implements tronDb, tronDbSchemaCreator
 
     public function execute( string $sql, array $params = array() ): void
     {
-        $q = self::interpolate( $sql, $params, array( $this, 'quote' ) );
+        $q = self::interpolate( $sql, $params, array( $this, 'quote' ), $this->driver() === 'mongo' );
         $ok = $this->guarded( function () use ( $q ) { return $this->db->query( $q ); }, $sql );
         if ( $ok === false )
             throw new tronDbException( 'Statement failed (' . strtok( trim( $sql ), " \n" ) . ')' );
@@ -269,7 +269,7 @@ final class tronDbKernel implements tronDb, tronDbSchemaCreator
      * Replaces :name placeholders with quoted values. Every placeholder must have a value and every value a
      * placeholder; a colon inside a quoted SQL literal is left alone (tron's SQL has none, but this keeps it safe).
      */
-    public static function interpolate( string $sql, array $params, callable $quote ): string
+    public static function interpolate( string $sql, array $params, callable $quote, bool $digitsAsText = false ): string
     {
         $used = array();
         $out = '';
@@ -296,7 +296,15 @@ final class tronDbKernel implements tronDb, tronDbSchemaCreator
                 $name = $m[0];
                 if ( !array_key_exists( $name, $params ) )
                     throw new tronDbException( "No value for the placeholder :$name" );
-                $out .= call_user_func( $quote, $params[$name] );
+                $v = $params[$name];
+                // MongoDB: the kernel's driver reads a quoted all-digit literal compared with = as a number, which no
+                // longer matches the text a text column holds (a token prefix, a reference "400"); IN ( ... ) keeps it
+                // text. Only in a WHERE clause: SET a = '1' stays an assignment.
+                if ( $digitsAsText && is_string( $v ) && preg_match( '/^-?\d+$/', $v ) && preg_match( '/(?<![<>!])=\s*$/', $out )
+                     && ( $w = strripos( $out, ' WHERE ' ) ) !== false && $w > (int)strripos( $out, ' SET ' ) )
+                    $out = preg_replace( '/=\s*$/', 'IN (', $out ) . call_user_func( $quote, $v ) . ')';
+                else
+                    $out .= call_user_func( $quote, $v );
                 $used[$name] = true;
                 $i += strlen( $name );
                 continue;
