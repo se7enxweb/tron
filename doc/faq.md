@@ -47,8 +47,7 @@ No: it fails alone, registers nothing, and `tron_status` shows why (C5.2).
 No: everything tools return is data from the installation. Exponential Tron says so in its instructions to the client.
 
 **Is Exponential Tron released?**
-Not yet: 0.0.0.1 is a preview proven on a development installation. The repository is published when the owner
-decides.
+Yes. Exponential Tron is public since 0.0.0.12 and stable since 0.0.0.25, on Packagist as `se7enxweb/tron`.
 
 ---
 

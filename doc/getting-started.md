@@ -2,8 +2,8 @@
 
 From nothing to an AI agent working in your Exponential installation, in five steps. About fifteen minutes.
 
-**Preview.** Exponential Tron 0.0.0.12 is the first public release, a preview proven on a development installation (see
-[testing.md](testing.md)). Interfaces may still change between preview releases.
+**Stable.** Exponential Tron is stable since 0.0.0.25, proven on every PHP from 7.4 to 8.6 and every database engine
+the kernel drives (see [testing.md](testing.md)). Changes between releases follow [upgrading.md](upgrading.md).
 
 ## 0. Try it without an installation
 

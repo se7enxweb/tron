@@ -100,8 +100,8 @@ Every advanced feature is off by default and switchable per installation.
 
 ## Release
 
-Exponential Tron is a preview until it is proven on real installations; the repository and the Composer package are published
-after that. Versions then follow [upgrading.md](upgrading.md), "Version numbers".
+Exponential Tron is stable since 0.0.0.25; the repository and the Composer package are published. Versions follow
+[upgrading.md](upgrading.md), "Version numbers".
 
 ---
 

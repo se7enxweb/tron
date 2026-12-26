@@ -140,7 +140,7 @@ in front). The names below are placeholders: `node-a`, `node-b`, `<site address 
    reload of the PHP-FPM master that serves the site (the Plesk one, e.g. `systemctl reload plesk-php85-fpm`, not the
    system `php-fpm`).
 6. **Tables, once** (the database is shared): `tron.php install --siteaccess=<sa>`, then `tron.php status` on every
-   node (PASS). Coming from a preview build, `install` creates the tables that build lacked and keeps tokens and audit.
+   node (PASS). Coming from an earlier build, `install` creates the tables that build lacked and keeps tokens and audit.
 7. **The Authorization header**: `CGIPassAuth On` (or the `SetEnvIf` line above) in the site's Apache directives on
    every node. Proof is a 200 with the token and tron's own JSON 401 (not a 403 page) without it.
 8. **Caches in front**: the nginx front cache stores GET and HEAD only; MCP is POST, tron answers `Cache-Control:
