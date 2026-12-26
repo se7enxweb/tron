@@ -1,7 +1,7 @@
 {
     "name": "layout",
     "class": "tronUnitsLayoutProgram",
-    "version": "0.0.0.24",
+    "version": "0.0.0.25",
     "title": "Exponential Layouts units",
     "description": "Exponential Layouts: read units (layouts with zones and blocks, linked zones resolved, rules, which layout a page gets, the block types) and write units that build layouts the way the layout editor does: a new layout or a draft of a published one, zones linked to a shared layout, blocks added, changed, moved and removed on the draft, the draft published or discarded, rules added, changed, enabled, disabled and removed. Every write is a dry run first, then applied with its plan id.",
     "units": [
