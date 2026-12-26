@@ -54,7 +54,8 @@ TRON_ENGINE_USER=<user> TRON_ENGINE_PASSWORD=<password> TRON_ENGINE_DATABASE=<sc
 
 Installs `share/db_schema.dba` through the kernel's schema handler for the engine, checks that a second install
 changes nothing, that `missing()` and the install plan are empty and that the unique index on `tron_switch` holds,
-then runs the whole suite with every test's database on the engine through the kernel's driver (`TronTestDb`, which
+creates the kernel's and the active extensions' tables empty (as a fresh installation has them; a table the engine's
+handler cannot make is named and left out), then runs the whole suite with every test's database on the engine through the kernel's driver (`TronTestDb`, which
 otherwise gives SQLite in memory). The same suite runs first on SQLite in a separate process; every test that passes
 there has to pass on the engine (a few tests need a kernel-free process and fail inside an installation on every
 engine alike). `TRON_ENGINE_FILTER` narrows to matching tests. It drops tron's tables at the end.

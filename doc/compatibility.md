@@ -68,7 +68,8 @@ kernel's upgrade check sees tron's tables through the same file.
 `^[a-z_][a-z0-9_]*$`. Windows go through the driver's limit and offset (never `LIMIT` in the text), a list of ids is
 cut into groups of 1000 (Oracle's limit), `LIKE` escapes with `ESCAPE '!'`, text columns are never compared in SQL
 (Oracle's CLOB takes no comparison and stores the empty text as NULL), and a filter that was a sub-select is two plain
-queries. Savepoints follow the engine: `SAVEPOINT`/`RELEASE` on MySQL, PostgreSQL and SQLite, `SAVEPOINT` on Oracle,
+queries. On Oracle, which stores the empty text as NULL, tron's text columns are created nullable and read back as
+the empty text, as on every other engine. Savepoints follow the engine: `SAVEPOINT`/`RELEASE` on MySQL, PostgreSQL and SQLite, `SAVEPOINT` on Oracle,
 `SAVE TRANSACTION` on SQL Server.
 
 **MongoDB.** The kernel's MongoDB driver translates tron's statements (joins and the language-mask test included)
