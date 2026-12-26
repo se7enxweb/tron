@@ -30,7 +30,41 @@ final class tronDbKernel implements tronDb, tronDbSchemaCreator
         // a driver that reports a failed query by its answer, not an exception (eZSQLite3DB)
         if ( $rows === false && (int)$this->db->errorNumber() !== 0 )
             throw new tronDbException( 'Statement failed (' . strtok( trim( $sql ), " \n" ) . ')' );
-        return is_array( $rows ) ? $rows : array();
+        if ( !is_array( $rows ) )
+            return array();
+        return $this->driver() === 'oracle' ? self::emptyTextForNull( $rows ) : $rows;
+    }
+
+    /** @var array<string,bool>|null the names of tron's text columns */
+    private static $textColumns = null;
+
+    /**
+     * Oracle stores the empty text as NULL. In tron's text columns NULL reads as the empty text there, as every other
+     * engine returns what tron wrote (the kernel's ezoracle offers the same, OracleEmptyStringForNull=enabled).
+     */
+    private static function emptyTextForNull( array $rows ): array
+    {
+        if ( self::$textColumns === null )
+        {
+            self::$textColumns = array();
+            foreach ( tronSchema::allTables() as $def )
+            {
+                foreach ( $def['columns'] as $c => $type )
+                {
+                    if ( $type === 'text' || strpos( $type, 'string' ) === 0 )
+                        self::$textColumns[$c] = true;
+                }
+            }
+        }
+        foreach ( $rows as $i => $row )
+        {
+            foreach ( $row as $k => $v )
+            {
+                if ( $v === null && isset( self::$textColumns[$k] ) )
+                    $rows[$i][$k] = '';
+            }
+        }
+        return $rows;
     }
 
     public function execute( string $sql, array $params = array() ): void
