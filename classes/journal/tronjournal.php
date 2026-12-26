@@ -330,9 +330,7 @@ final class tronJournal
         }
         if ( isset( $f['object'] ) && ( $o = tronJournalObjects::parse( (string)$f['object'] ) ) )
         {
-            $where[] = 't.id IN (SELECT step_id FROM tron_journal_object WHERE kind = :okind AND ref = :oref)';
-            $p['okind'] = $o[0];
-            $p['oref'] = $o[1];
+            $where[] = self::inList( 't.id', $this->ids( 'SELECT step_id FROM tron_journal_object WHERE kind = :okind AND ref = :oref', array( 'okind' => $o[0], 'oref' => $o[1] ) ) );
         }
         if ( isset( $f['text'] ) && trim( (string)$f['text'] ) !== '' )
         {
@@ -463,21 +461,46 @@ final class tronJournal
         }
         if ( isset( $f['tool'] ) && $f['tool'] !== '' )
         {
-            $where[] = $prefix . 'id IN (SELECT session_id FROM tron_journal_step WHERE tool = :tool)';
-            $p['tool'] = (string)$f['tool'];
+            $where[] = self::inList( $prefix . 'id', $this->ids( 'SELECT session_id FROM tron_journal_step WHERE tool = :tool', array( 'tool' => (string)$f['tool'] ) ) );
         }
         if ( isset( $f['outcome'] ) && in_array( $f['outcome'], self::OUTCOMES, true ) )
         {
-            $where[] = $prefix . 'id IN (SELECT session_id FROM tron_journal_step WHERE outcome = :outcome)';
-            $p['outcome'] = $f['outcome'];
+            $where[] = self::inList( $prefix . 'id', $this->ids( 'SELECT session_id FROM tron_journal_step WHERE outcome = :outcome', array( 'outcome' => $f['outcome'] ) ) );
         }
         if ( isset( $f['object'] ) && ( $o = tronJournalObjects::parse( (string)$f['object'] ) ) )
         {
-            $where[] = $prefix . 'id IN (SELECT session_id FROM tron_journal_object WHERE kind = :okind AND ref = :oref)';
-            $p['okind'] = $o[0];
-            $p['oref'] = $o[1];
+            $where[] = self::inList( $prefix . 'id', $this->ids( 'SELECT session_id FROM tron_journal_object WHERE kind = :okind AND ref = :oref', array( 'okind' => $o[0], 'oref' => $o[1] ) ) );
         }
         return array( $where, $p );
+    }
+
+    /**
+     * The distinct ids a one-table query of one column returns: the filters that were sub-selects are two plain queries,
+     * which every engine runs (the MongoDB driver does not translate a sub-select with more than one condition).
+     * @return int[]
+     */
+    private function ids( string $sql, array $params ): array
+    {
+        $ids = array();
+        foreach ( $this->db->select( $sql, $params ) as $r )
+        {
+            $r = array_change_key_case( (array)$r );
+            unset( $r['_id'] );
+            $ids[(int)reset( $r )] = true;
+        }
+        unset( $ids[0] );
+        return array_keys( $ids );
+    }
+
+    /** "<column> IN (1, 2 ...)" in groups of 1000 (Oracle's limit); a list that matches nothing when there are no ids. */
+    public static function inList( string $column, array $ids ): string
+    {
+        if ( !$ids )
+            return $column . ' IN (0)';
+        $parts = array();
+        foreach ( array_chunk( array_map( 'intval', $ids ), 1000 ) as $chunk )
+            $parts[] = $column . ' IN (' . implode( ', ', $chunk ) . ')';
+        return count( $parts ) === 1 ? $parts[0] : '(' . implode( ' OR ', $parts ) . ')';
     }
 
     /** "2026-11-24" (start of that day; with $end the start of the next) or a unix time; null when neither. */

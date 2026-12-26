@@ -7,8 +7,10 @@
 
 /**
  * Lookups through the installation's database (main locations of published objects, the current version's fields)
- * and the kernel's own read check per node for the calling user. Portable SQL through eZDB (the language mask test
- * with bitAnd()); not on the MongoDB driver.
+ * and the kernel's own read check per node for the calling user. Portable SQL through eZDB (joins, LIKE on the path,
+ * the language mask test with the driver's bitAnd(), the window through arrayQuery's limit and offset), which every
+ * engine the kernel drives answers: MySQL, MariaDB, PostgreSQL, SQLite, Oracle, SQL Server, and MongoDB, whose
+ * driver translates the joins and the bit test into aggregation pipelines.
  */
 final class tronLookupKernelSource implements tronLookupSource
 {
@@ -16,14 +18,12 @@ final class tronLookupKernelSource implements tronLookupSource
 
     public function available(): bool
     {
-        return class_exists( 'eZDB' ) && class_exists( 'eZContentLanguage' ) && eZDB::instance()->databaseName() !== 'mongo';
+        return class_exists( 'eZDB' ) && class_exists( 'eZContentLanguage' );
     }
 
     public function reason(): string
     {
-        if ( !class_exists( 'eZDB' ) )
-            return 'needs the Exponential kernel';
-        return $this->available() ? '' : 'the lookups use SQL, and this installation runs on MongoDB';
+        return $this->available() ? '' : 'needs the Exponential kernel';
     }
 
     public function languages(): array

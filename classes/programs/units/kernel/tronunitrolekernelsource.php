@@ -63,8 +63,9 @@ final class tronUnitRoleKernelSource implements tronUnitRoleSource
     public function findUsers( string $text, int $limit, int $offset ): array
     {
         $db = eZDB::instance();
-        $like = $db->escapeString( '%' . addcslashes( mb_strtolower( $text ), '%_' ) . '%' );
-        $where = "FROM ezuser u JOIN ezcontentobject o ON o.id = u.contentobject_id WHERE o.status = 1 AND ( LOWER( u.login ) LIKE '$like' OR LOWER( o.name ) LIKE '$like' )";
+        // '!' escapes % and _ on every engine (a backslash is the default escape only on some)
+        $like = $db->escapeString( '%' . str_replace( array( '!', '%', '_' ), array( '!!', '!%', '!_' ), mb_strtolower( $text ) ) . '%' );
+        $where = "FROM ezuser u JOIN ezcontentobject o ON o.id = u.contentobject_id WHERE o.status = 1 AND ( LOWER( u.login ) LIKE '$like' ESCAPE '!' OR LOWER( o.name ) LIKE '$like' ESCAPE '!' )";
         $count = $db->arrayQuery( "SELECT COUNT(*) AS n $where" );
         $rows = $db->arrayQuery( "SELECT u.contentobject_id AS id, u.login AS login, o.name AS name $where ORDER BY u.login", array( 'limit' => $limit, 'offset' => $offset ) );
         $items = array();
