@@ -172,8 +172,16 @@ if ( $kernelSchema )
             $kernelTables[$t] = $def;
     }
     $drop( array_keys( $kernelTables ) );
-    $db->createTables( $kernelTables + array( '_info' => array( 'format' => 'generic' ) ) );
-    $out( sprintf( "$driver: the kernel's and the active extensions' %d tables made empty, %.1f s", count( $kernelTables ), microtime( true ) - $tk ) );
+    // one at a time: a table the engine's handler cannot make (on Oracle an index on a LOB column of some extension
+    // tables) is left out and named; it is not one of tron's
+    $refused = array();
+    foreach ( $kernelTables as $t => $def )
+    {
+        try { $db->createTables( array( $t => $def, '_info' => array( 'format' => 'generic' ) ) ); }
+        catch ( Throwable $e ) { $refused[] = $t; unset( $kernelTables[$t] ); }
+    }
+    $out( sprintf( "$driver: the kernel's and the active extensions' %d tables made empty, %.1f s", count( $kernelTables ), microtime( true ) - $tk )
+          . ( $refused ? '; the handler could not make ' . implode( ', ', $refused ) : '' ) );
 }
 
 $GLOBALS['TRON_RUN_QUIET'] = true;
