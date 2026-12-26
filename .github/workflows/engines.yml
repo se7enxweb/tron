@@ -41,17 +41,21 @@ jobs:
 
       - name: Start the database
         run: |
+          # a password made for this run only, never stored
+          DBPW="Ci-$(openssl rand -hex 12)-Aa1"
+          echo "::add-mask::$DBPW"
+          echo "TRON_CI_DBPW=$DBPW" >> "$GITHUB_ENV"
           case "${{ matrix.engine }}" in
             mysql)
-              docker run -d --name db -p 3306:3306 -e MYSQL_ROOT_PASSWORD=ci-tron -e MYSQL_DATABASE=tron_test mysql:8.4 ;;
+              docker run -d --name db -p 3306:3306 -e MYSQL_ROOT_PASSWORD="$DBPW" -e MYSQL_DATABASE=tron_test mysql:8.4 ;;
             mariadb)
-              docker run -d --name db -p 3306:3306 -e MARIADB_ROOT_PASSWORD=ci-tron -e MARIADB_DATABASE=tron_test mariadb:11.4 ;;
+              docker run -d --name db -p 3306:3306 -e MARIADB_ROOT_PASSWORD="$DBPW" -e MARIADB_DATABASE=tron_test mariadb:11.4 ;;
             postgresql)
-              docker run -d --name db -p 5432:5432 -e POSTGRES_PASSWORD=ci-tron -e POSTGRES_DB=tron_test postgres:17 ;;
+              docker run -d --name db -p 5432:5432 -e POSTGRES_PASSWORD="$DBPW" -e POSTGRES_DB=tron_test postgres:17 ;;
             oracle)
-              docker run -d --name db -p 1521:1521 -e ORACLE_PASSWORD=ci-oracle-system -e APP_USER=tron -e APP_USER_PASSWORD=ci-tron gvenzl/oracle-free:23-slim-faststart ;;
+              docker run -d --name db -p 1521:1521 -e ORACLE_PASSWORD="$DBPW" -e APP_USER=tron -e APP_USER_PASSWORD="$DBPW" gvenzl/oracle-free:23-slim-faststart ;;
             sqlserver)
-              docker run -d --name db -p 1433:1433 -e ACCEPT_EULA=Y -e MSSQL_PID=Developer -e 'MSSQL_SA_PASSWORD=Ci-Tron-2026!' -e MSSQL_MEMORY_LIMIT_MB=2048 mcr.microsoft.com/mssql/server:2022-latest ;;
+              docker run -d --name db -p 1433:1433 -e ACCEPT_EULA=Y -e MSSQL_PID=Developer -e MSSQL_SA_PASSWORD="$DBPW" -e MSSQL_MEMORY_LIMIT_MB=2048 mcr.microsoft.com/mssql/server:2022-latest ;;
             mongodb)
               docker run -d --name db -p 27017:27017 mongo:7 ;;
             sqlite)
@@ -104,7 +108,7 @@ jobs:
             oracle) for i in $(seq 1 120); do docker logs db 2>&1 | grep -q 'DATABASE IS READY TO USE' && exit 0; sleep 3; done ;;
             sqlserver)
               for i in $(seq 1 100); do
-                docker exec db /opt/mssql-tools18/bin/sqlcmd -C -No -S localhost -U sa -P 'Ci-Tron-2026!' -Q 'CREATE DATABASE tron_test' && exit 0
+                docker exec db /opt/mssql-tools18/bin/sqlcmd -C -No -S localhost -U sa -P "$TRON_CI_DBPW" -Q 'CREATE DATABASE tron_test' && exit 0
                 sleep 3
               done ;;
             *) for i in $(seq 1 100); do (echo > /dev/tcp/127.0.0.1/${{ matrix.port }}) 2>/dev/null && sleep 5 && exit 0; sleep 3; done ;;
@@ -120,10 +124,10 @@ jobs:
           TRON_ENGINE_SCRATCH: '1'
         run: |
           case "${{ matrix.engine }}" in
-            mysql|mariadb) export TRON_ENGINE_USER=root TRON_ENGINE_PASSWORD=ci-tron TRON_ENGINE_DATABASE=tron_test ;;
-            postgresql)    export TRON_ENGINE_USER=postgres TRON_ENGINE_PASSWORD=ci-tron TRON_ENGINE_DATABASE=tron_test ;;
-            oracle)        export TRON_ENGINE_USER=tron TRON_ENGINE_PASSWORD=ci-tron TRON_ENGINE_DATABASE=127.0.0.1:1521/FREEPDB1 ;;
-            sqlserver)     export TRON_ENGINE_USER=sa TRON_ENGINE_PASSWORD='Ci-Tron-2026!' TRON_ENGINE_DATABASE=tron_test ;;
+            mysql|mariadb) export TRON_ENGINE_USER=root TRON_ENGINE_PASSWORD="$TRON_CI_DBPW" TRON_ENGINE_DATABASE=tron_test ;;
+            postgresql)    export TRON_ENGINE_USER=postgres TRON_ENGINE_PASSWORD="$TRON_CI_DBPW" TRON_ENGINE_DATABASE=tron_test ;;
+            oracle)        export TRON_ENGINE_USER=tron TRON_ENGINE_PASSWORD="$TRON_CI_DBPW" TRON_ENGINE_DATABASE=127.0.0.1:1521/FREEPDB1 ;;
+            sqlserver)     export TRON_ENGINE_USER=sa TRON_ENGINE_PASSWORD="$TRON_CI_DBPW" TRON_ENGINE_DATABASE=tron_test ;;
             mongodb)       export TRON_ENGINE_USER= TRON_ENGINE_PASSWORD= TRON_ENGINE_DATABASE=tron_test ;;
             sqlite)        export TRON_ENGINE_DATABASE="$PWD/var/tron_test.db" ;;
           esac
