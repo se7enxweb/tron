@@ -172,7 +172,7 @@ final class tronDbKernel implements tronDb, tronDbSchemaCreator
         $handler = $this->schemaHandler( $schema );
         if ( !is_object( $handler ) )
             return array();
-        $local = $schema;
+        $local = $this->forEngine( $schema );
         if ( method_exists( $handler, 'transformSchema' ) && ( $local['_info']['format'] ?? '' ) === 'generic' )
             $handler->transformSchema( $local, true );
         $out = array();
@@ -199,8 +199,30 @@ final class tronDbKernel implements tronDb, tronDbSchemaCreator
             return false;
         $params = array( 'instance' => $this->db, 'type' => strtolower( (string)$this->db->databaseName() ) );
         if ( $schema )
-            $params['schema'] = $schema;
+            $params['schema'] = $this->forEngine( $schema );
         return eZDbSchema::instance( $params );
+    }
+
+    /**
+     * Oracle stores the empty text as NULL, so a text column declared NOT NULL DEFAULT '' refuses the empty text every
+     * other engine takes (ORA-01400). On Oracle such columns are made nullable, as the kernel does for its own
+     * (ezoracle's ColumnOptionTranslations); tron reads NULL and '' alike there.
+     */
+    private function forEngine( array $schema ): array
+    {
+        if ( $this->driver() !== 'oracle' )
+            return $schema;
+        foreach ( $schema as $table => $def )
+        {
+            if ( $table === '_info' || !isset( $def['fields'] ) || !is_array( $def['fields'] ) )
+                continue;
+            foreach ( $def['fields'] as $name => $field )
+            {
+                if ( in_array( $field['type'] ?? '', array( 'varchar', 'char', 'longtext', 'text' ), true ) && (string)( $field['default'] ?? '' ) === '' )
+                    unset( $schema[$table]['fields'][$name]['not_null'] );
+            }
+        }
+        return $schema;
     }
 
     public function driver(): string
