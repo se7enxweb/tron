@@ -90,7 +90,7 @@ SSRF guard refuses those addresses as "private" instead of "mesh", and nothing i
 ### 0.0.0.1 (first version)
 
 Nothing to upgrade from. A fresh install creates seven tables: `tron_token`, `tron_audit`, `tron_switch` and the four
-`tron_centre_*` tables. An installation that ran an early preview without `tron_switch` gets it from `tron.php install`;
+`tron_centre_*` tables. An installation that ran an early release without `tron_switch` gets it from `tron.php install`;
 until then the switches in Setup > tron have no effect and Exponential Tron serves every program.
 
 Policies to grant: `tron/use` for anyone who connects, the program functions (`centre_read`, `centre_write`,

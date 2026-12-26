@@ -11,12 +11,12 @@ the work; the control stays with you.
 ![MCP 2025-11-25](https://img.shields.io/badge/MCP-2025--11--25-black)
 ![Transports: stdio, streamable HTTP](https://img.shields.io/badge/transports-stdio%20%7C%20streamable%20HTTP-informational)
 ![Dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen)
-![Status: preview](https://img.shields.io/badge/status-preview-orange)
+![Status: stable](https://img.shields.io/badge/status-stable-brightgreen)
 [![Packagist](https://img.shields.io/packagist/v/se7enxweb/tron)](https://packagist.org/packages/se7enxweb/tron)
 
-> **Preview.** Exponential Tron is public since 0.0.0.12, and built and proven on a development installation (every PHP
-> from 7.4 to 8.6, proving runs through PHP-FPM, Velocity and a load balancer; see [doc/testing.md](doc/testing.md)).
-> Interfaces may still change between preview releases.
+> **Stable.** Exponential Tron is stable since 0.0.0.25: proven on every PHP from 7.4 to 8.6, on every database engine
+> the kernel drives, and through PHP-FPM, Velocity and a load balancer (see [doc/testing.md](doc/testing.md)).
+> Changes between releases follow [doc/upgrading.md](doc/upgrading.md).
 
 ## Contents
 
