@@ -1,0 +1,143 @@
+# tron on every database engine of the top seven, through the Exponential kernel's own drivers and schema layer:
+# MySQL, MariaDB, PostgreSQL, SQLite, Oracle, Microsoft SQL Server and MongoDB. Each leg starts the database, checks out
+# the kernel (and ezoracle for Oracle), installs share/db_schema.dba with the kernel's schema handler for that engine,
+# checks a second install changes nothing, and runs tron's whole test suite with every test's database on the engine
+# (tests/kernel/engine_suite.php): each test that passes on SQLite in memory has to pass there too.
+name: Database engines
+on: [push, pull_request]
+jobs:
+  engine:
+    name: tron on ${{ matrix.label }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { label: 'MySQL 8.4', engine: mysql, impl: mysqli, port: '3306', php: '8.4', ext: 'mysqli' }
+          - { label: 'MariaDB 11.4', engine: mariadb, impl: mysqli, port: '3306', php: '8.4', ext: 'mysqli' }
+          - { label: 'PostgreSQL 17', engine: postgresql, impl: postgresql, port: '5432', php: '8.4', ext: 'pgsql' }
+          - { label: 'SQLite 3', engine: sqlite, impl: sqlite3, port: '', php: '8.4', ext: 'sqlite3' }
+          - { label: 'Oracle Database Free 23', engine: oracle, impl: oracle, port: '1521', php: '8.3', ext: 'oci8' }
+          - { label: 'Microsoft SQL Server 2022', engine: sqlserver, impl: sqlserver, port: '1433', php: '8.4', ext: 'sqlsrv, pdo_sqlsrv' }
+          - { label: 'MongoDB 7', engine: mongodb, impl: mongodb, port: '27017', php: '8.4', ext: 'mongodb' }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: tron
+
+      - name: Check out the Exponential kernel
+        uses: actions/checkout@v4
+        with:
+          repository: se7enxweb/exponential
+          path: kernel
+
+      - name: Check out ezoracle (the Oracle driver and schema handler)
+        if: matrix.engine == 'oracle'
+        uses: actions/checkout@v4
+        with:
+          repository: se7enxweb/ezoracle
+          path: kernel/extension/ezoracle
+
+      - name: Start the database
+        run: |
+          case "${{ matrix.engine }}" in
+            mysql)
+              docker run -d --name db -p 3306:3306 -e MYSQL_ROOT_PASSWORD=ci-tron -e MYSQL_DATABASE=tron_test mysql:8.4 ;;
+            mariadb)
+              docker run -d --name db -p 3306:3306 -e MARIADB_ROOT_PASSWORD=ci-tron -e MARIADB_DATABASE=tron_test mariadb:11.4 ;;
+            postgresql)
+              docker run -d --name db -p 5432:5432 -e POSTGRES_PASSWORD=ci-tron -e POSTGRES_DB=tron_test postgres:17 ;;
+            oracle)
+              docker run -d --name db -p 1521:1521 -e ORACLE_PASSWORD=ci-oracle-system -e APP_USER=tron -e APP_USER_PASSWORD=ci-tron gvenzl/oracle-free:23-slim-faststart ;;
+            sqlserver)
+              docker run -d --name db -p 1433:1433 -e ACCEPT_EULA=Y -e MSSQL_PID=Developer -e 'MSSQL_SA_PASSWORD=Ci-Tron-2026!' -e MSSQL_MEMORY_LIMIT_MB=2048 mcr.microsoft.com/mssql/server:2022-latest ;;
+            mongodb)
+              docker run -d --name db -p 27017:27017 mongo:7 ;;
+            sqlite)
+              echo "no server" ;;
+          esac
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: dom, libxml, mbstring, pcre, json, iconv, reflection, session, spl, simplexml, gd, intl, xsl, curl, zlib, zip, pdo, pdo_sqlite, sqlite3, ${{ matrix.ext }}
+          ini-values: memory_limit=1G
+          coverage: none
+          tools: composer:v2
+
+      - name: Install the kernel's dependencies
+        working-directory: kernel
+        run: |
+          if [ "${{ matrix.engine }}" = mongodb ]; then
+            composer require --no-update --no-interaction "mongodb/mongodb:^1.21 || ^2.0"
+          fi
+          for attempt in 1 2 3; do
+            composer update --no-dev --with-all-dependencies --prefer-dist --no-progress --no-interaction --ignore-platform-reqs && break
+            [ "$attempt" = 3 ] && exit 1
+            sleep $((attempt * 15))
+          done
+
+      - name: Put tron into the kernel and activate it
+        working-directory: kernel
+        run: |
+          cp -r ../tron extension/tron
+          mkdir -p settings/override var/log
+          {
+            echo '<?php /* #?ini charset="utf-8"?'
+            echo '[ExtensionSettings]'
+            [ "${{ matrix.engine }}" = oracle ] && echo 'ActiveExtensions[]=ezoracle'
+            echo 'ActiveExtensions[]=tron'
+            echo '[SQLServerSettings]'
+            echo 'Encrypt=yes'
+            echo 'TrustServerCertificate=enabled'
+            echo '*/ ?>'
+          } > settings/override/site.ini.append.php
+          printf '<?php /* #?ini charset="utf-8"?\n[ManualSettings]\nBuildOnInstall=disabled\n*/ ?>\n' > settings/override/exphelp.ini.append.php
+          php bin/php/ezpgenerateautoloads.php -s -e
+
+      - name: Wait for the database
+        run: |
+          case "${{ matrix.engine }}" in
+            sqlite) exit 0 ;;
+            oracle) for i in $(seq 1 120); do docker logs db 2>&1 | grep -q 'DATABASE IS READY TO USE' && exit 0; sleep 3; done ;;
+            sqlserver)
+              for i in $(seq 1 100); do
+                docker exec db /opt/mssql-tools18/bin/sqlcmd -C -No -S localhost -U sa -P 'Ci-Tron-2026!' -Q 'CREATE DATABASE tron_test' && exit 0
+                sleep 3
+              done ;;
+            *) for i in $(seq 1 100); do (echo > /dev/tcp/127.0.0.1/${{ matrix.port }}) 2>/dev/null && sleep 5 && exit 0; sleep 3; done ;;
+          esac
+          docker logs --tail 60 db; echo "::error::the database did not come up"; exit 1
+
+      - name: tron on ${{ matrix.label }}
+        working-directory: kernel
+        env:
+          TRON_ENGINE_IMPL: ${{ matrix.impl }}
+          TRON_ENGINE_SERVER: 127.0.0.1
+          TRON_ENGINE_PORT: ${{ matrix.port }}
+          TRON_ENGINE_SCRATCH: '1'
+        run: |
+          case "${{ matrix.engine }}" in
+            mysql|mariadb) export TRON_ENGINE_USER=root TRON_ENGINE_PASSWORD=ci-tron TRON_ENGINE_DATABASE=tron_test ;;
+            postgresql)    export TRON_ENGINE_USER=postgres TRON_ENGINE_PASSWORD=ci-tron TRON_ENGINE_DATABASE=tron_test ;;
+            oracle)        export TRON_ENGINE_USER=tron TRON_ENGINE_PASSWORD=ci-tron TRON_ENGINE_DATABASE=127.0.0.1:1521/FREEPDB1 ;;
+            sqlserver)     export TRON_ENGINE_USER=sa TRON_ENGINE_PASSWORD='Ci-Tron-2026!' TRON_ENGINE_DATABASE=tron_test ;;
+            mongodb)       export TRON_ENGINE_USER= TRON_ENGINE_PASSWORD= TRON_ENGINE_DATABASE=tron_test ;;
+            sqlite)        export TRON_ENGINE_DATABASE="$PWD/var/tron_test.db" ;;
+          esac
+          php bin/php/ezexec.php extension/tron/tests/kernel/engine_suite.php --allow-root-user | tee "$RUNNER_TEMP/engine.txt" | grep -v '^PASS Tron'
+          grep -q '^PASS: tron on ' "$RUNNER_TEMP/engine.txt"
+
+      - name: Summary
+        if: always()
+        run: |
+          echo "### tron on ${{ matrix.label }}" >> "$GITHUB_STEP_SUMMARY"
+          grep -E '^(PASS|FAIL|engine|baseline|on )' "$RUNNER_TEMP/engine.txt" 2>/dev/null | grep -v '^PASS Tron' >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Logs
+        if: failure()
+        run: |
+          tail -n 80 kernel/var/log/error.log kernel/var/log/warning.log 2>/dev/null || true
+          docker logs --tail 40 db 2>/dev/null || true

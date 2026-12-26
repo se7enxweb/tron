@@ -16,8 +16,37 @@ final class TronAdminDataTest extends TronTestCase
 
     public function setUp(): void
     {
-        $this->db = tronDbPdo::sqliteMemory();
+        $this->db = TronTestDb::fresh();
         $this->audit = new tronAuditMemory();
+    }
+
+    /** The kernel's role tables, with the columns tron reads: through the schema layer on an engine, else SQLite DDL. */
+    private function kernelRoleTables(): void
+    {
+        $tables = array( 'ezrole' => array( 'id' => 'int', 'name' => 'string:255', 'version' => 'int' ),
+                         'ezpolicy' => array( 'id' => 'int', 'role_id' => 'int', 'module_name' => 'string:255', 'function_name' => 'string:255' ),
+                         'ezpolicy_limitation' => array( 'id' => 'int', 'policy_id' => 'int', 'identifier' => 'string:255' ) );
+        if ( $this->db instanceof tronDbSchemaCreator && $this->db->hasSchemaHandler() )
+        {
+            $schema = array( '_info' => array( 'format' => 'generic' ) );
+            foreach ( $tables as $t => $cols )
+            {
+                $fields = array();
+                foreach ( $cols as $c => $type )
+                    $fields[$c] = $type === 'int' ? array( 'length' => 11, 'type' => 'int', 'not_null' => '1', 'default' => 0 )
+                                                  : array( 'length' => 255, 'type' => 'varchar', 'not_null' => '1', 'default' => '' );
+                $schema[$t] = array( 'name' => $t, 'fields' => $fields, 'indexes' => array( 'PRIMARY' => array( 'type' => 'primary', 'fields' => array( 'id' ) ) ) );
+            }
+            $this->db->createTables( $schema );
+            return;
+        }
+        foreach ( $tables as $t => $cols )
+        {
+            $defs = array();
+            foreach ( $cols as $c => $type )
+                $defs[] = $c . ( $c === 'id' ? ' INTEGER PRIMARY KEY' : ( $type === 'int' ? ' INTEGER' : ' TEXT' ) );
+            $this->db->execute( 'CREATE TABLE ' . $t . ' ( ' . implode( ', ', $defs ) . ' )' );
+        }
     }
 
     private function context( array $settings = array() ): tronAdminContext
@@ -110,9 +139,7 @@ final class TronAdminDataTest extends TronTestCase
 
     public function testProgramsRolesAndSwitches(): void
     {
-        $this->db->execute( 'CREATE TABLE ezrole ( id INTEGER PRIMARY KEY, name TEXT, version INTEGER )' );
-        $this->db->execute( 'CREATE TABLE ezpolicy ( id INTEGER PRIMARY KEY, role_id INTEGER, module_name TEXT, function_name TEXT )' );
-        $this->db->execute( 'CREATE TABLE ezpolicy_limitation ( id INTEGER PRIMARY KEY, policy_id INTEGER, identifier TEXT )' );
+        $this->kernelRoleTables();
         foreach ( array( array( 1, 'Administrator', 0 ), array( 2, 'Agents', 0 ), array( 3, 'Draft', 1 ), array( 4, 'Partners', 0 ) ) as $r )
             $this->db->insert( 'ezrole', array( 'id' => $r[0], 'name' => $r[1], 'version' => $r[2] ) );
         foreach ( array( array( 10, 1, '*', '*' ), array( 11, 2, 'tron', 'centre_read' ), array( 12, 3, 'tron', '*' ),

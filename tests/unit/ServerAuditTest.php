@@ -153,7 +153,8 @@ final class TronServerAuditTest extends TronTestCase
     public function testInternalErrorsAreNotLeaked(): void
     {
         $logged = array();
-        $f = TronFixture::build( array( 'logger' => function ( $l, $m ) use ( &$logged ) { $logged[] = "$l $m"; } ) );
+        // SQLite on purpose: the table is dropped under the tool, and the engine's own message must stay in the log
+        $f = TronFixture::build( array( 'db' => tronDbPdo::sqliteMemory(), 'logger' => function ( $l, $m ) use ( &$logged ) { $logged[] = "$l $m"; } ) );
         $f['db']->execute( 'DROP TABLE tron_centre_ticket' );
         $r = TronFixture::call( $f['server'], TronFixture::session( TronFixture::ADMIN ), 'centre_ticket_list' );
         $this->assertTrue( $r['result']['isError'] );
@@ -216,7 +217,7 @@ final class TronServerAuditTest extends TronTestCase
 
     public function testDatabaseAuditSink(): void
     {
-        $db = tronDbPdo::sqliteMemory();
+        $db = TronTestDb::fresh();
         $f = TronFixture::build( array( 'db' => $db, 'audit' => new tronAuditDb( $db ) ) );
         TronFixture::call( $f['server'], TronFixture::session( TronFixture::VIEWER ), 'centre_ticket_list', array( 'query' => 'x' ) );
         $rows = ( new tronAuditDb( $db ) )->recent( 10 );

@@ -8,6 +8,8 @@
  * @package tron
  */
 
+require_once __DIR__ . '/testdb.php';
+
 final class TronFixture
 {
     /** Tuesday 2026-11-24 12:00:00 UTC, ISO week 2026-W48 */
@@ -81,7 +83,7 @@ final class TronFixture
      */
     public static function build( array $o = array() ): array
     {
-        $db = $o['db'] ?? tronDbPdo::sqliteMemory();
+        $db = $o['db'] ?? TronTestDb::fresh();
         $audit = $o['audit'] ?? new tronAuditMemory();
         $users = new tronArrayUserDirectory( self::users() );
         $clock = function () { return TronFixture::NOW; };

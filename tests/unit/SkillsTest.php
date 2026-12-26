@@ -40,7 +40,7 @@ final class TronSkillsTest extends TronTestCase
     /** A world with the example extension active, its pack proven and, when asked, approved. */
     private function world( bool $approve, int $user = TronFixture::ADMIN, array $extra = array() ): array
     {
-        $db = tronDbPdo::sqliteMemory();
+        $db = TronTestDb::fresh();
         TronSkillFixtures::seed( $db, TronFixture::NOW );
         $tmp = TronFixture::tmp( 'skills-world' );
         $ext = $tmp . '/expskillsexample';

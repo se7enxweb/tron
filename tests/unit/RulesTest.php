@@ -250,7 +250,7 @@ final class TronRulesTest extends TronTestCase
 
     public function testAdminActions(): void
     {
-        $db = tronDbPdo::sqliteMemory();
+        $db = TronTestDb::fresh();
         $audit = new tronAuditMemory();
         $c = new tronAdminContext( $db, array( 'AuditSettings' => array( 'Sinks' => array( 'database' ) ) ), new tronArrayUserDirectory( TronFixture::users() ), array(
             'clock' => function () { return TronFixture::NOW; }, 'audit' => $audit,
