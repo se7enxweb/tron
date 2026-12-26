@@ -86,7 +86,11 @@ jobs:
       - name: Put tron into the kernel and activate it
         working-directory: kernel
         run: |
+          # the kernel's Composer install brings a released tron; this checkout replaces it (on the CI runner only)
+          if [ -e extension/tron ]; then rm -rf extension/tron; fi
+          if [ -d vendor/se7enxweb/tron ]; then rm -rf vendor/se7enxweb/tron; fi
           cp -r ../tron extension/tron
+          rm -rf extension/tron/.git
           mkdir -p settings/override var/log
           {
             echo '<?php /* #?ini charset="utf-8"?'
