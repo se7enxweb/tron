@@ -103,7 +103,7 @@ jobs:
             echo '*/ ?>'
           } > settings/override/site.ini.append.php
           printf '<?php /* #?ini charset="utf-8"?\n[ManualSettings]\nBuildOnInstall=disabled\n*/ ?>\n' > settings/override/exphelp.ini.append.php
-          php bin/php/ezpgenerateautoloads.php -s -e
+          php bin/php/ezpgenerateautoloads.php -e
 
       - name: Wait for the database
         run: |

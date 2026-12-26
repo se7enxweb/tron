@@ -69,8 +69,11 @@ if ( $params['database'] === (string)$site->variable( 'DatabaseSettings', 'Datab
 $ezdb = eZDB::instance( $impl, $params, true );
 if ( !$ezdb || !$ezdb->isConnected() )
 {
-    fwrite( STDERR, "FAIL: no connection to $impl {$params['server']}:{$params['port']}/{$params['database']}\n" );
-    return 0;
+    fwrite( STDERR, "FAIL: no connection to $impl {$params['server']}:{$params['port']}/{$params['database']}: "
+                    . ( $ezdb ? get_class( $ezdb ) . ' ' . $ezdb->ErrorMessage : 'no handler' )
+                    . '; handlers: ' . json_encode( $site->variable( 'DatabaseSettings', 'ImplementationAlias' ) )
+                    . '; active extensions: ' . implode( ' ', eZExtension::activeExtensions() ) . "\n" );
+    exit( 1 );
 }
 eZDB::setInstance( $ezdb );
 $db = new tronDbKernel( $ezdb );
@@ -141,6 +144,35 @@ if ( !is_array( $baseline ) || !$baseline )
 }
 $out( sprintf( 'baseline on SQLite in memory: %d of %d tests pass, %.0f s', count( array_filter( $baseline ) ), count( $baseline ), microtime( true ) - $tb ) );
 $argv = array( 'run.php', $env( 'TRON_ENGINE_FILTER' ) );
+// The kernel's tables and those of the active extensions, empty, as in a fresh installation: inside an installation
+// tron's kernel-aware parts read them (the user behind a session, classes, roles, layouts).
+$kernelSchema = array();
+$schemaFiles = array( eZSys::rootDir() . '/share/db_schema.dba' );
+foreach ( eZExtension::activeExtensions() as $ext )
+    if ( $ext !== 'tron' )
+        $schemaFiles[] = eZSys::rootDir() . '/extension/' . $ext . '/share/db_schema.dba';
+foreach ( $schemaFiles as $f )
+{
+    $part = is_readable( $f ) ? eZDbSchema::readArray( $f ) : null;
+    if ( is_array( $part ) )
+        $kernelSchema += $part;
+}
+$kernelTables = array();
+if ( $kernelSchema )
+{
+    $tk = microtime( true );
+    foreach ( $kernelSchema as $t => $def )
+    {
+        if ( $t === '_info' || in_array( $t, $tables, true ) || !is_array( $def ) )
+            continue;
+        if ( $driver === 'mongo' || !$db->tableExists( $t ) )
+            $kernelTables[$t] = $def;
+    }
+    $drop( array_keys( $kernelTables ) );
+    $db->createTables( $kernelTables + array( '_info' => array( 'format' => 'generic' ) ) );
+    $out( sprintf( "$driver: the kernel's and the active extensions' %d tables made empty, %.1f s", count( $kernelTables ), microtime( true ) - $tk ) );
+}
+
 $GLOBALS['TRON_RUN_QUIET'] = true;
 
 TronTestDb::$factory = function () use ( $db, $tables, $drop )
@@ -157,8 +189,12 @@ TronTestDb::$factory = function () use ( $db, $tables, $drop )
         $drop( $dirty );
         tronSchema::install( $db, $dirty );
     }
-    // the kernel tables a test made for itself (TronAdminDataTest: the role tables)
-    $drop( array( 'ezrole', 'ezpolicy', 'ezpolicy_limitation' ) );
+    // the kernel tables a test fills (TronAdminDataTest: the role tables) start empty again
+    foreach ( array( 'ezrole', 'ezpolicy', 'ezpolicy_limitation' ) as $t )
+    {
+        if ( $db->tableExists( $t ) )
+            $db->execute( 'DELETE FROM ' . $t . ' WHERE id > 0' );
+    }
     return $db;
 };
 $GLOBALS['TRON_RUN_RESULTS'] = array();
@@ -178,6 +214,7 @@ foreach ( $regressions as $name )
 $check( !$regressions, "$driver: every test that passes on SQLite passes on $driver (" . count( array_filter( $baseline ) ) . ')' );
 
 $drop( $tables );
+$drop( array_keys( $kernelTables ) );
 $out( $fails ? "FAIL: tron on $driver" : "PASS: tron on $driver, schema and suite" );
 if ( $fails )
     exit( 1 );

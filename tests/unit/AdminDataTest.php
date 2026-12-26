@@ -31,13 +31,20 @@ final class TronAdminDataTest extends TronTestCase
             $schema = array( '_info' => array( 'format' => 'generic' ) );
             foreach ( $tables as $t => $cols )
             {
+                // inside an installation the kernel's own role tables are there already: emptied, they serve
+                if ( $this->db->tableExists( $t ) )
+                {
+                    $this->db->execute( 'DELETE FROM ' . $t . ' WHERE id > 0' );
+                    continue;
+                }
                 $fields = array();
                 foreach ( $cols as $c => $type )
                     $fields[$c] = $type === 'int' ? array( 'length' => 11, 'type' => 'int', 'not_null' => '1', 'default' => 0 )
                                                   : array( 'length' => 255, 'type' => 'varchar', 'not_null' => '1', 'default' => '' );
                 $schema[$t] = array( 'name' => $t, 'fields' => $fields, 'indexes' => array( 'PRIMARY' => array( 'type' => 'primary', 'fields' => array( 'id' ) ) ) );
             }
-            $this->db->createTables( $schema );
+            if ( count( $schema ) > 1 )
+                $this->db->createTables( $schema );
             return;
         }
         foreach ( $tables as $t => $cols )
