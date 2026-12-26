@@ -153,7 +153,8 @@ jobs:
             mongodb)       export TRON_ENGINE_USER= TRON_ENGINE_PASSWORD= TRON_ENGINE_DATABASE=tron_test ;;
             sqlite)        export TRON_ENGINE_DATABASE="$PWD/var/tron_test.db" ;;
           esac
-          php bin/php/ezexec.php extension/tron/tests/kernel/engine_suite.php --allow-root-user | tee "$RUNNER_TEMP/engine.txt" | grep -v '^PASS Tron'
+          # the server log's errors of the tests (TRON_TEST_LOG) name the cause of an internal error
+          TRON_TEST_LOG=1 php bin/php/ezexec.php extension/tron/tests/kernel/engine_suite.php --allow-root-user 2> >(grep -a '\[log\] error' | sort | uniq -c | sort -rn | head -40 >&2) | tee "$RUNNER_TEMP/engine.txt" | grep -v '^PASS Tron'
           grep -q '^PASS: tron on ' "$RUNNER_TEMP/engine.txt"
 
       - name: Summary
